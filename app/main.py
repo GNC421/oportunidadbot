@@ -113,8 +113,8 @@ if settings.WEB_APP_ORIGIN:
         CORSMiddleware,
         allow_origins=[settings.WEB_APP_ORIGIN],
         allow_credentials=True,
-        allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_headers=["Content-Type", "Authorization"],
     )
 
 # Debug dashboard routes (optional, powered by app/debug)

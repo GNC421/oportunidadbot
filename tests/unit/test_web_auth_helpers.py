@@ -17,31 +17,54 @@ def _set_secret(monkeypatch, value: str | None = "test-secret") -> None:
 
 def test_create_and_read_signed_token_roundtrip(monkeypatch):
     _set_secret(monkeypatch)
-    token = auth_mod._create_signed_token({"hello": "world"})
-    payload = auth_mod._read_signed_token(token)
+    token = auth_mod._create_signed_token({"hello": "world"}, "session")
+    payload = auth_mod._read_signed_token(token, "session")
     assert payload == {"hello": "world"}
 
 
 def test_create_signed_token_requires_secret(monkeypatch):
     _set_secret(monkeypatch, None)
     with pytest.raises(HTTPException) as exc:
-        auth_mod._create_signed_token({"a": 1})
+        auth_mod._create_signed_token({"a": 1}, "session")
     assert exc.value.status_code == 503
 
 
 def test_read_signed_token_rejects_missing_token(monkeypatch):
     _set_secret(monkeypatch)
     with pytest.raises(ValueError):
-        auth_mod._read_signed_token(None)
+        auth_mod._read_signed_token(None, "session")
 
 
 def test_read_signed_token_rejects_tampered_signature(monkeypatch):
     _set_secret(monkeypatch)
-    token = auth_mod._create_signed_token({"a": 1})
+    token = auth_mod._create_signed_token({"a": 1}, "session")
     payload, _sig = token.rsplit(".", 1)
     tampered = f"{payload}.deadbeef"
     with pytest.raises(ValueError):
-        auth_mod._read_signed_token(tampered)
+        auth_mod._read_signed_token(tampered, "session")
+
+
+def test_read_signed_token_rejects_wrong_purpose(monkeypatch):
+    _set_secret(monkeypatch)
+    token = auth_mod._create_signed_token({"a": 1}, "session")
+    with pytest.raises(ValueError):
+        auth_mod._read_signed_token(token, "state")
+
+
+def test_session_token_is_not_valid_as_login_state(monkeypatch):
+    _set_secret(monkeypatch)
+    session_token = auth_mod.create_session_token(101)
+    with pytest.raises(HTTPException) as exc:
+        auth_mod.read_login_state(session_token, "whatever")
+    assert exc.value.status_code == 401
+
+
+def test_login_state_is_not_valid_as_session(monkeypatch):
+    _set_secret(monkeypatch)
+    state_token, _state, _nonce, _challenge = auth_mod.create_login_state()
+    with pytest.raises(HTTPException) as exc:
+        auth_mod.get_session_user_id(state_token)
+    assert exc.value.status_code == 401
 
 
 def test_create_login_state_and_read_back(monkeypatch):
@@ -107,6 +130,8 @@ def test_require_pro_web_user_rejects_unknown_user(monkeypatch, fake_supabase):
     token = auth_mod.create_session_token(999)
 
     class _Request:
+        headers: dict = {}
+        method = "GET"
         cookies = {auth_mod.SESSION_COOKIE_NAME: token}
 
     with pytest.raises(HTTPException) as exc:
@@ -123,6 +148,8 @@ def test_require_authenticated_user_allows_any_active_user(monkeypatch, fake_sup
     token = auth_mod.create_session_token(55)
 
     class _Request:
+        headers: dict = {}
+        method = "GET"
         cookies = {auth_mod.SESSION_COOKIE_NAME: token}
 
     user = auth_mod.require_authenticated_user(_Request())
@@ -138,6 +165,8 @@ def test_require_authenticated_user_rejects_inactive_user(monkeypatch, fake_supa
     token = auth_mod.create_session_token(56)
 
     class _Request:
+        headers: dict = {}
+        method = "GET"
         cookies = {auth_mod.SESSION_COOKIE_NAME: token}
 
     with pytest.raises(HTTPException) as exc:
