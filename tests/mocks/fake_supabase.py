@@ -11,6 +11,15 @@ class FakeResult:
     count: int | None = None
 
 
+class FakeUniqueViolationError(Exception):
+    """Simula un unique violation de Postgres (código 23505)."""
+
+    def __init__(self, table_name: str, column: str) -> None:
+        super().__init__(f'duplicate key value violates unique constraint "{table_name}_{column}_key"')
+        self.table_name = table_name
+        self.column = column
+
+
 class FakeTableQuery:
     def __init__(self, db: "FakeSupabase", table_name: str) -> None:
         self._db = db
@@ -56,6 +65,7 @@ class FakeTableQuery:
 
         if self._op == "insert":
             payload = deepcopy(self._payload or {})
+            self._db.check_unique_constraints(self._table_name, payload)
             if "id" not in payload:
                 payload["id"] = self._db.next_id(self._table_name)
             table.append(payload)
@@ -105,6 +115,21 @@ class FakeSupabase:
             "enterprise_members": 1,
             "enterprise_invitations": 1,
         }
+        # Unique constraints parciales de public.users (migration
+        # 202611020001_auth_email_identity): los NULL nunca colisionan.
+        self._unique_columns: dict[str, tuple[str, ...]] = {
+            "users": ("telegram_id", "auth_user_id", "email"),
+        }
+
+    def check_unique_constraints(self, table_name: str, payload: dict[str, Any]) -> None:
+        """Lanza FakeUniqueViolationError si el insert viola un unique (NULLs ignorados)."""
+        for column in self._unique_columns.get(table_name, ()):
+            value = payload.get(column)
+            if value is None:
+                continue
+            for row in self._storage[table_name]:
+                if row.get(column) is not None and row.get(column) == value:
+                    raise FakeUniqueViolationError(table_name, column)
 
     @property
     def users(self) -> list[dict[str, Any]]:

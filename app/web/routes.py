@@ -171,7 +171,7 @@ async def telegram_login_callback(code: str, state: str, request: Request) -> Re
     nonce, verifier = read_login_state(request.cookies.get(LOGIN_STATE_COOKIE_NAME), state)
     id_token = await exchange_telegram_code(code, verifier)
     user_id = verify_telegram_id_token(id_token, nonce)
-    user = database.get_user(user_id)
+    user = database.get_user_by_telegram_id(user_id)
     if not user or not user.get("is_active", True):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User is not registered")
     if not get_subscription_service().can_access_web_app(user_id) and not database.get_pending_invitation_for_username(user.get("username")):
@@ -198,7 +198,7 @@ async def telegram_widget_login(request: Request) -> Response:
 
     payload = await request.json()
     telegram_id = verify_telegram_widget_data(payload)
-    user = database.get_user(telegram_id)
+    user = database.get_user_by_telegram_id(telegram_id)
     if not user or not user.get("is_active", True):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User is not registered")
     if not get_subscription_service().can_access_web_app(telegram_id) and not database.get_pending_invitation_for_username(user.get("username")):

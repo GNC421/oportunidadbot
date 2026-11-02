@@ -77,6 +77,15 @@ async def send_alert(user_id: int, post_data: dict, feed_id: int):
     if not user:
         logger.error(f"❌ Usuario {user_id} no encontrado")
         return
+
+    # El chat de Telegram es telegram_id, no users.id: los usuarios email-only
+    # (telegram_id NULL) no reciben Telegram; la alerta ya queda persistida
+    # para la web.
+    telegram_chat_id = user.get("telegram_id")
+    if telegram_chat_id is None:
+        logger.info(f"ℹ️ Usuario {user_id} sin telegram_id: alerta persistida solo para web")
+        await trace.success(event_id, output_payload={"skipped": "no_telegram_id", "user_id": user_id})
+        return
     
     # Preparar mensaje
     title = post_data.get('title', 'Sin título')
@@ -156,13 +165,13 @@ async def send_alert(user_id: int, post_data: dict, feed_id: int):
     
     try:
         await application.bot.send_message(
-            chat_id=user_id,
+            chat_id=telegram_chat_id,
             text=alert_text,
             parse_mode="Markdown",
             reply_markup=reply_markup
         )
-        logger.info(f"📨 Alerta enviada a {user_id}: {title[:50]}...")
-        await trace.success(event_id, output_payload={"sent_to": user_id, "title": title})
+        logger.info(f"📨 Alerta enviada a {telegram_chat_id}: {title[:50]}...")
+        await trace.success(event_id, output_payload={"sent_to": telegram_chat_id, "title": title})
     except Exception as e:
-        logger.error(f"❌ Error al enviar alerta a {user_id}: {e}")
+        logger.error(f"❌ Error al enviar alerta a {telegram_chat_id}: {e}")
         await trace.error(event_id, error=str(e))

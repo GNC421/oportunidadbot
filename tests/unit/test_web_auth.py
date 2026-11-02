@@ -45,7 +45,7 @@ def _complete_login(monkeypatch, client: TestClient, user_id: int):
 
 
 def test_telegram_login_allows_professional_user(monkeypatch, fake_supabase):
-    fake_supabase.seed("users", [{"id": 101, "username": "ana", "is_active": True, "plan": "professional"}])
+    fake_supabase.seed("users", [{"id": 101, "telegram_id": 101, "username": "ana", "is_active": True, "plan": "professional"}])
     client = _client(monkeypatch, fake_supabase)
 
     response = _complete_login(monkeypatch, client, 101)
@@ -56,14 +56,14 @@ def test_telegram_login_allows_professional_user(monkeypatch, fake_supabase):
 
 
 def test_telegram_login_allows_enterprise_user(monkeypatch, fake_supabase):
-    fake_supabase.seed("users", [{"id": 102, "username": "empresa", "is_active": True, "plan": "enterprise"}])
+    fake_supabase.seed("users", [{"id": 102, "telegram_id": 102, "username": "empresa", "is_active": True, "plan": "enterprise"}])
     client = _client(monkeypatch, fake_supabase)
 
     assert _complete_login(monkeypatch, client, 102).status_code == 302
 
 
 def test_telegram_login_rejects_starter_user(monkeypatch, fake_supabase):
-    fake_supabase.seed("users", [{"id": 103, "username": "starter", "is_active": True, "plan": "starter"}])
+    fake_supabase.seed("users", [{"id": 103, "telegram_id": 103, "username": "starter", "is_active": True, "plan": "starter"}])
     client = _client(monkeypatch, fake_supabase)
 
     assert _complete_login(monkeypatch, client, 103).status_code == 403
@@ -85,7 +85,7 @@ def test_protected_endpoint_rejects_unauthenticated_user(monkeypatch, fake_supab
 
 
 def test_alerts_are_isolated_to_authenticated_user(monkeypatch, fake_supabase):
-    fake_supabase.seed("users", [{"id": 101, "username": "ana", "is_active": True, "plan": "professional"}])
+    fake_supabase.seed("users", [{"id": 101, "telegram_id": 101, "username": "ana", "is_active": True, "plan": "professional"}])
     fake_supabase.seed("feeds", [{"id": 7, "user_id": 101, "url": "https://source.test/feed", "is_active": True}])
     fake_supabase.seed(
         "alerts",
@@ -105,7 +105,7 @@ def test_alerts_are_isolated_to_authenticated_user(monkeypatch, fake_supabase):
 
 
 def test_alerts_reject_invalid_limit(monkeypatch, fake_supabase):
-    fake_supabase.seed("users", [{"id": 101, "username": "ana", "is_active": True, "plan": "professional"}])
+    fake_supabase.seed("users", [{"id": 101, "telegram_id": 101, "username": "ana", "is_active": True, "plan": "professional"}])
     client = _client(monkeypatch, fake_supabase)
     _complete_login(monkeypatch, client, 101)
 

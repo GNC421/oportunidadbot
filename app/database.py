@@ -37,31 +37,30 @@ def init_db():
 # ============ CRUD Usuarios ============
 
 def add_user(user_id: int, username: str) -> bool:
-    """Añade un nuevo usuario o actualiza si existe"""
+    """Añade un nuevo usuario Telegram o actualiza su username si ya existe.
+
+    El upsert se hace por telegram_id: en el update solo se tocan username y
+    updated_at (nunca plan/suscripción/Stripe de la fila existente). En el
+    insert, id = telegram_id = user_id (invariante: id < 10^12 => origen Telegram).
+    """
     trace = get_trace_service()
     event_id = _maybe_run_async(trace.start(type=EventType.DATABASE, name="Add/Update user", input_payload={"user_id": user_id, "username": username}))
     try:
-        # Verificar si existe
-        existing = supabase.table('users').select('*').eq('id', user_id).execute()
-        
+        # Verificar si existe por telegram_id
+        existing = supabase.table('users').select('*').eq('telegram_id', user_id).execute()
+
         if existing.data:
-            current = existing.data[0]
-            # Actualizar
+            # Actualizar solo el username; no tocar plan/suscripción/Stripe
             supabase.table('users').update({
                 'username': username,
-                'plan': current.get('plan', 'starter'),
-                'subscription_status': current.get('subscription_status', 'active'),
-                'stripe_customer_id': current.get('stripe_customer_id'),
-                'stripe_subscription_id': current.get('stripe_subscription_id'),
-                'current_period_end': current.get('current_period_end'),
-                'cancel_at_period_end': bool(current.get('cancel_at_period_end', False)),
                 'updated_at': datetime.now().isoformat()
-            }).eq('id', user_id).execute()
+            }).eq('telegram_id', user_id).execute()
             logger.info(f"📝 Usuario actualizado: {username} (ID: {user_id})")
         else:
             # Crear
             supabase.table('users').insert({
                 'id': user_id,
+                'telegram_id': user_id,
                 'username': username,
                 'is_active': True,
                 'plan': 'starter',
@@ -86,6 +85,69 @@ def get_user(user_id: int) -> Optional[Dict]:
     except Exception as e:
         logger.error(f"Error al obtener usuario: {e}")
         return None
+
+
+def get_user_by_telegram_id(telegram_id: int) -> Optional[Dict]:
+    """Obtiene un usuario por su telegram_id."""
+    try:
+        result = supabase.table('users').select('*').eq('telegram_id', telegram_id).execute()
+        return result.data[0] if result.data else None
+    except Exception as e:
+        logger.error(f"Error al obtener usuario por telegram_id {telegram_id}: {e}")
+        return None
+
+
+def get_user_by_auth_user_id(auth_user_id: str) -> Optional[Dict]:
+    """Obtiene un usuario por su auth_user_id de Supabase Auth."""
+    try:
+        result = supabase.table('users').select('*').eq('auth_user_id', auth_user_id).execute()
+        return result.data[0] if result.data else None
+    except Exception as e:
+        logger.error(f"Error al obtener usuario por auth_user_id: {e}")
+        return None
+
+
+def provision_auth_user(auth_user_id: str, email: Optional[str]) -> Optional[Dict]:
+    """Crea el usuario asociado a una cuenta de Supabase Auth (login email).
+
+    Los campos se fijan siempre server-side: plan starter + subscription_status
+    inactive y sin datos de Stripe; el id lo genera la identity (>= 10^12).
+
+    Estrategia INSERT -> re-SELECT: si el INSERT falla por unique violation de
+    auth_user_id (alta concurrente o relogin), se reconsulta por auth_user_id y
+    se devuelve la fila existente. Nunca se auto-adjunta a una fila con el mismo
+    email y distinto auth_user_id: si el INSERT falla y no existe fila con ese
+    auth_user_id (p. ej. conflicto de email), se registra un log genérico y se
+    devuelve None.
+    """
+    trace = get_trace_service()
+    event_id = _maybe_run_async(trace.start(type=EventType.DATABASE, name="Provision auth user", input_payload={"auth_user_id": auth_user_id}))
+    try:
+        result = supabase.table('users').insert({
+            'auth_user_id': auth_user_id,
+            'email': email,
+            'username': None,
+            'is_active': True,
+            'plan': 'starter',
+            'subscription_status': 'inactive',
+            'stripe_customer_id': None,
+            'stripe_subscription_id': None,
+            'current_period_end': None,
+            'cancel_at_period_end': False,
+        }).execute()
+        if result.data:
+            logger.info(f"👤 Nuevo usuario email provisionado (auth_user_id: {auth_user_id})")
+            return result.data[0]
+    except Exception as e:
+        logger.warning(f"INSERT de usuario auth falló, reconsultando por auth_user_id: {e}")
+
+    existing = get_user_by_auth_user_id(auth_user_id)
+    if existing:
+        return existing
+
+    logger.error("No se pudo provisionar el usuario de email (posible conflicto con una cuenta existente)")
+    _maybe_run_async(trace.error(event_id, error="provision_auth_user failed"))
+    return None
 
 
 def get_user_by_stripe_customer_id(stripe_customer_id: str) -> Optional[Dict]:

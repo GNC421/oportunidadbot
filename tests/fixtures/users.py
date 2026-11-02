@@ -20,6 +20,7 @@ class UserBuilder:
     def build(self) -> dict:
         return {
             "id": self._id,
+            "telegram_id": self._id,
             "username": self._username,
             "first_name": self._first_name,
             "is_active": True,
