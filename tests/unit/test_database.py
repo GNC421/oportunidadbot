@@ -52,10 +52,119 @@ def test_database_add_or_update_user(monkeypatch, fake_supabase):
     user = database.get_user(101)
 
     assert user is not None
+    assert user["id"] == 101
+    assert user["telegram_id"] == 101
     assert user["username"] == "updated"
     assert user["plan"] == "starter"
     assert user["subscription_status"] == "active"
     assert user["cancel_at_period_end"] is False
+
+
+def test_database_add_user_update_preserves_subscription(monkeypatch, fake_supabase):
+    """El upsert por telegram_id no toca plan/status/Stripe de la fila existente."""
+    monkeypatch.setattr(database, "supabase", fake_supabase)
+    database.add_user(101, "tester")
+    database.update_user_subscription(
+        user_id=101,
+        plan="professional",
+        subscription_status="active",
+        stripe_customer_id="cus_1",
+        stripe_subscription_id="sub_1",
+        current_period_end="2026-07-31T00:00:00+00:00",
+        cancel_at_period_end=True,
+    )
+
+    assert database.add_user(101, "renamed") is True
+
+    user = database.get_user(101)
+    assert user is not None
+    assert user["username"] == "renamed"
+    assert user["plan"] == "professional"
+    assert user["subscription_status"] == "active"
+    assert user["stripe_customer_id"] == "cus_1"
+    assert user["stripe_subscription_id"] == "sub_1"
+    assert user["current_period_end"] == "2026-07-31T00:00:00+00:00"
+    assert user["cancel_at_period_end"] is True
+
+
+def test_database_get_user_by_telegram_id(monkeypatch, fake_supabase):
+    monkeypatch.setattr(database, "supabase", fake_supabase)
+    database.add_user(101, "tester")
+
+    user = database.get_user_by_telegram_id(101)
+
+    assert user is not None
+    assert user["id"] == 101
+    assert user["telegram_id"] == 101
+    assert database.get_user_by_telegram_id(999) is None
+
+
+def test_database_get_user_by_auth_user_id(monkeypatch, fake_supabase):
+    monkeypatch.setattr(database, "supabase", fake_supabase)
+    auth_user_id = "00000000-0000-0000-0000-0000000000aa"
+    database.provision_auth_user(auth_user_id, "ana@example.test")
+
+    user = database.get_user_by_auth_user_id(auth_user_id)
+
+    assert user is not None
+    assert user["auth_user_id"] == auth_user_id
+    assert database.get_user_by_auth_user_id("00000000-0000-0000-0000-0000000000bb") is None
+
+
+def test_database_provision_auth_user_creates_starter_inactive(monkeypatch, fake_supabase):
+    monkeypatch.setattr(database, "supabase", fake_supabase)
+    auth_user_id = "00000000-0000-0000-0000-0000000000aa"
+
+    user = database.provision_auth_user(auth_user_id, "ana@example.test")
+
+    assert user is not None
+    assert user["id"] is not None
+    assert user["auth_user_id"] == auth_user_id
+    assert user["email"] == "ana@example.test"
+    assert user["username"] is None
+    assert user["is_active"] is True
+    assert user["plan"] == "starter"
+    assert user["subscription_status"] == "inactive"
+    assert user["stripe_customer_id"] is None
+    assert user["stripe_subscription_id"] is None
+    assert user["current_period_end"] is None
+    assert user["cancel_at_period_end"] is False
+    assert user.get("telegram_id") is None
+
+
+def test_database_provision_auth_user_returns_same_row_on_second_call(monkeypatch, fake_supabase):
+    monkeypatch.setattr(database, "supabase", fake_supabase)
+    auth_user_id = "00000000-0000-0000-0000-0000000000aa"
+
+    first = database.provision_auth_user(auth_user_id, "ana@example.test")
+    assert first is not None
+    # Simula un upgrade entre logins: el re-provision no debe resetearlo
+    database.update_user_subscription(
+        user_id=first["id"],
+        plan="professional",
+        subscription_status="active",
+        stripe_customer_id="cus_1",
+    )
+
+    second = database.provision_auth_user(auth_user_id, "ana@example.test")
+
+    assert second is not None
+    assert second["id"] == first["id"]
+    assert len(fake_supabase.users) == 1
+    assert second["plan"] == "professional"
+    assert second["subscription_status"] == "active"
+
+
+def test_database_provision_auth_user_email_conflict_returns_none(monkeypatch, fake_supabase):
+    """Mismo email con distinto auth_user_id: nunca se auto-adjunta a la fila existente."""
+    monkeypatch.setattr(database, "supabase", fake_supabase)
+    first = database.provision_auth_user("00000000-0000-0000-0000-0000000000aa", "ana@example.test")
+    assert first is not None
+
+    user = database.provision_auth_user("00000000-0000-0000-0000-0000000000bb", "ana@example.test")
+
+    assert user is None
+    assert len(fake_supabase.users) == 1
 
 
 def test_database_update_user_subscription(monkeypatch, fake_supabase):
@@ -227,6 +336,9 @@ def test_database_error_paths_return_safe_defaults(monkeypatch):
 
     assert database.add_user(1, "x") is False
     assert database.get_user(1) is None
+    assert database.get_user_by_telegram_id(1) is None
+    assert database.get_user_by_auth_user_id("x") is None
+    assert database.provision_auth_user("x", "e@x.test") is None
     assert database.add_feed(1, "u") is None
     assert database.get_user_feeds(1) == []
     assert database.delete_feed(1, 1) is False

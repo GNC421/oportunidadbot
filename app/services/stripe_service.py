@@ -63,16 +63,21 @@ class StripeService:
         success_url = self._require_value(self._success_url, "STRIPE_CHECKOUT_SUCCESS_URL")
         cancel_url = self._require_value(self._cancel_url, "STRIPE_CHECKOUT_CANCEL_URL")
 
+        metadata = {
+            "user_id": str(user_id),
+            "plan": plan.value,
+        }
         checkout = self._stripe.checkout.Session.create(
             mode="subscription",
             line_items=[{"price": price_id, "quantity": 1}],
             success_url=success_url,
             cancel_url=cancel_url,
             customer=customer_id,
-            metadata={
-                "user_id": str(user_id),
-                "plan": plan.value,
-            },
+            metadata=metadata,
+            # Propaga user_id/plan a la suscripción creada: customer.subscription.created
+            # suele llegar antes que checkout.session.completed, cuando users aún no
+            # tiene stripe_customer_id, y la metadata permite resolver el usuario.
+            subscription_data={"metadata": metadata.copy()},
         )
         return CheckoutSessionResult(id=str(checkout.id), url=str(checkout.url))
 
@@ -120,86 +125,114 @@ class StripeService:
 
     def _dispatch_webhook_event(self, event_type: str, event: dict[str, Any]) -> bool:
         if event_type == "checkout.session.completed":
-            self._handle_checkout_completed(event)
-            return True
+            return self._handle_checkout_completed(event)
 
-        if event_type in {"customer.subscription.updated", "customer.subscription.deleted"}:
-            self._handle_subscription_event(event)
-            return True
+        if event_type in {
+            "customer.subscription.created",
+            "customer.subscription.updated",
+            "customer.subscription.deleted",
+        }:
+            return self._handle_subscription_event(event)
+
+        if event_type == "invoice.payment_succeeded":
+            return self._handle_invoice_payment_succeeded(event)
 
         if event_type == "invoice.payment_failed":
-            self._handle_invoice_payment_failed(event)
-            return True
+            return self._handle_invoice_payment_failed(event)
 
         logger.info("Evento Stripe ignorado", event_type=event_type)
         return False
 
-    def _handle_checkout_completed(self, event: dict[str, Any]) -> None:
+    def _handle_checkout_completed(self, event: dict[str, Any]) -> bool:
         obj = event.get("data", {}).get("object", {})
         metadata = obj.get("metadata", {}) or {}
-        raw_user_id = metadata.get("user_id")
+        user_id = self._user_id_from_metadata(metadata)
 
-        if raw_user_id is None:
+        if user_id is None:
             logger.warning("checkout.session.completed sin user_id en metadata")
-            return
+            return False
 
-        user_id = int(raw_user_id)
         customer_id = self._as_optional_string(obj.get("customer"))
         subscription_id = self._as_optional_string(obj.get("subscription"))
+        event_created_at = self._event_created_at(event)
 
         if subscription_id:
             subscription = self.get_subscription(subscription_id)
-            self._sync_from_subscription_payload(
+            return self._sync_from_subscription_payload(
                 subscription_obj=dict(subscription),
                 preferred_user_id=user_id,
                 fallback_customer_id=customer_id,
+                event_created_at=event_created_at,
             )
-            return
 
-        database.update_user_subscription(
+        return self._sync_user_subscription_or_raise(
             user_id=user_id,
             plan=str(metadata.get("plan") or Plan.STARTER.value),
-            subscription_status=SubscriptionStatus.ACTIVE.value,
+            status=SubscriptionStatus.ACTIVE.value,
             stripe_customer_id=customer_id,
             stripe_subscription_id=subscription_id,
             current_period_end=None,
             cancel_at_period_end=False,
+            event_created_at=event_created_at,
         )
 
-    def _handle_subscription_event(self, event: dict[str, Any]) -> None:
+    def _handle_subscription_event(self, event: dict[str, Any]) -> bool:
         subscription_obj = event.get("data", {}).get("object", {})
-        self._sync_from_subscription_payload(subscription_obj=subscription_obj)
+        return self._sync_from_subscription_payload(
+            subscription_obj=subscription_obj,
+            event_created_at=self._event_created_at(event),
+        )
 
-    def _handle_invoice_payment_failed(self, event: dict[str, Any]) -> None:
+    def _handle_invoice_payment_succeeded(self, event: dict[str, Any]) -> bool:
         invoice_obj = event.get("data", {}).get("object", {})
         customer_id = self._as_optional_string(invoice_obj.get("customer"))
         subscription_id = self._as_optional_string(invoice_obj.get("subscription"))
 
+        if not subscription_id:
+            logger.warning("invoice.payment_succeeded sin subscription")
+            return False
+
+        # No asumir status='active' desde la factura: sincronizar desde el
+        # payload real de la suscripción (mismo patrón que payment_failed).
+        subscription = self.get_subscription(subscription_id)
+        return self._sync_from_subscription_payload(
+            subscription_obj=dict(subscription),
+            fallback_customer_id=customer_id,
+            event_created_at=self._event_created_at(event),
+        )
+
+    def _handle_invoice_payment_failed(self, event: dict[str, Any]) -> bool:
+        invoice_obj = event.get("data", {}).get("object", {})
+        customer_id = self._as_optional_string(invoice_obj.get("customer"))
+        subscription_id = self._as_optional_string(invoice_obj.get("subscription"))
+        event_created_at = self._event_created_at(event)
+
         if subscription_id:
             subscription = self.get_subscription(subscription_id)
-            self._sync_from_subscription_payload(
+            return self._sync_from_subscription_payload(
                 subscription_obj=dict(subscription),
                 fallback_customer_id=customer_id,
+                event_created_at=event_created_at,
             )
-            return
 
         if not customer_id:
             logger.warning("invoice.payment_failed sin customer/subscription")
-            return
+            return False
 
         user = database.get_user_by_stripe_customer_id(customer_id)
         if not user:
             logger.warning("No se encontró usuario para invoice.payment_failed", customer_id=customer_id)
-            return
+            return False
 
-        database.update_user_subscription(
+        return self._sync_user_subscription_or_raise(
             user_id=int(user["id"]),
             plan=str(user.get("plan") or Plan.STARTER.value),
-            subscription_status=SubscriptionStatus.PAST_DUE.value,
+            status=SubscriptionStatus.PAST_DUE.value,
             stripe_customer_id=customer_id,
             stripe_subscription_id=self._as_optional_string(user.get("stripe_subscription_id")),
             current_period_end=self._as_optional_string(user.get("current_period_end")),
             cancel_at_period_end=bool(user.get("cancel_at_period_end", False)),
+            event_created_at=event_created_at,
         )
 
     def _sync_from_subscription_payload(
@@ -207,19 +240,31 @@ class StripeService:
         subscription_obj: dict[str, Any],
         preferred_user_id: Optional[int] = None,
         fallback_customer_id: Optional[str] = None,
-    ) -> None:
+        event_created_at: Optional[str] = None,
+    ) -> bool:
         customer_id = self._as_optional_string(subscription_obj.get("customer")) or fallback_customer_id
-        if not customer_id:
-            logger.warning("Evento de suscripción sin customer")
-            return
 
+        # Resolución de usuario: ① metadata.user_id de la suscripción (la
+        # rellena create_checkout_session vía subscription_data; clave para la
+        # carrera customer.subscription.created ↔ checkout.session.completed,
+        # cuando users aún no tiene stripe_customer_id); ② stripe_customer_id.
         user_id = preferred_user_id
         if user_id is None:
+            user_id = self._user_id_from_metadata(subscription_obj.get("metadata"))
+        if user_id is None and customer_id is not None:
             user = database.get_user_by_stripe_customer_id(customer_id)
-            if not user:
-                logger.warning("No se encontró usuario para customer", customer_id=customer_id)
-                return
-            user_id = int(user["id"])
+            if user:
+                user_id = int(user["id"])
+
+        if user_id is None:
+            # Ack sin aplicar: devolver False marca el evento 'ignored' (traza
+            # en stripe_webhook_events + este log) y evita tormenta de reintentos.
+            logger.warning(
+                "Evento Stripe sin usuario mapeable; se confirma sin aplicar",
+                subscription_id=subscription_obj.get("id"),
+                customer_id=customer_id,
+            )
+            return False
 
         plan = self._resolve_plan_from_subscription(subscription_obj)
         status = self._resolve_subscription_status(str(subscription_obj.get("status") or "active"))
@@ -227,15 +272,36 @@ class StripeService:
         subscription_id = self._as_optional_string(subscription_obj.get("id"))
         cancel_at_period_end = bool(subscription_obj.get("cancel_at_period_end", False))
 
-        database.update_user_subscription(
+        return self._sync_user_subscription_or_raise(
             user_id=user_id,
             plan=plan.value,
-            subscription_status=status.value,
+            status=status.value,
             stripe_customer_id=customer_id,
             stripe_subscription_id=subscription_id,
             current_period_end=current_period_end,
             cancel_at_period_end=cancel_at_period_end,
+            event_created_at=event_created_at,
         )
+
+    @staticmethod
+    def _sync_user_subscription_or_raise(**kwargs: Any) -> bool:
+        synced = database.sync_user_subscription(**kwargs)
+        if not synced:
+            raise StripeIntegrationError("No se pudo sincronizar la suscripción en Supabase")
+        return True
+
+    @staticmethod
+    def _user_id_from_metadata(metadata: Any) -> Optional[int]:
+        if not isinstance(metadata, dict):
+            return None
+        raw_user_id = metadata.get("user_id")
+        if raw_user_id is None:
+            return None
+        try:
+            return int(str(raw_user_id))
+        except (TypeError, ValueError):
+            logger.warning("metadata.user_id no numérico en evento Stripe", raw_user_id=raw_user_id)
+            return None
 
     def _resolve_price_id(self, plan: Plan) -> str:
         value = self._price_ids.get(plan)
@@ -284,6 +350,9 @@ class StripeService:
             return None
         dt = datetime.fromtimestamp(timestamp, tz=timezone.utc)
         return dt.isoformat()
+
+    def _event_created_at(self, event: dict[str, Any]) -> Optional[str]:
+        return self._epoch_to_iso(event.get("created"))
 
     @staticmethod
     def _require_value(value: Optional[str], name: str) -> str:
