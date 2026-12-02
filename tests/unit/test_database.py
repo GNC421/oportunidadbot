@@ -111,8 +111,8 @@ def test_database_get_user_by_auth_user_id(monkeypatch, fake_supabase):
     assert database.get_user_by_auth_user_id("00000000-0000-0000-0000-0000000000bb") is None
 
 
-def test_database_provision_auth_user_creates_starter_inactive(monkeypatch, fake_supabase):
-    monkeypatch.setattr(database, "supabase", fake_supabase)
+def test_database_provision_auth_user_creates_starter_inactive(monkeypatch, empty_fake_supabase):
+    monkeypatch.setattr(database, "supabase", empty_fake_supabase)
     auth_user_id = "00000000-0000-0000-0000-0000000000aa"
 
     user = database.provision_auth_user(auth_user_id, "ana@example.test")
@@ -132,8 +132,8 @@ def test_database_provision_auth_user_creates_starter_inactive(monkeypatch, fake
     assert user.get("telegram_id") is None
 
 
-def test_database_provision_auth_user_returns_same_row_on_second_call(monkeypatch, fake_supabase):
-    monkeypatch.setattr(database, "supabase", fake_supabase)
+def test_database_provision_auth_user_returns_same_row_on_second_call(monkeypatch, empty_fake_supabase):
+    monkeypatch.setattr(database, "supabase", empty_fake_supabase)
     auth_user_id = "00000000-0000-0000-0000-0000000000aa"
 
     first = database.provision_auth_user(auth_user_id, "ana@example.test")
@@ -150,26 +150,25 @@ def test_database_provision_auth_user_returns_same_row_on_second_call(monkeypatc
 
     assert second is not None
     assert second["id"] == first["id"]
-    assert len(fake_supabase.users) == 1
+    assert len(empty_fake_supabase.users) == 1
     assert second["plan"] == "professional"
     assert second["subscription_status"] == "active"
 
 
-def test_database_provision_auth_user_email_conflict_returns_none(monkeypatch, fake_supabase):
+def test_database_provision_auth_user_email_conflict_returns_none(monkeypatch, empty_fake_supabase):
     """Mismo email con distinto auth_user_id: nunca se auto-adjunta a la fila existente."""
-    monkeypatch.setattr(database, "supabase", fake_supabase)
+    monkeypatch.setattr(database, "supabase", empty_fake_supabase)
     first = database.provision_auth_user("00000000-0000-0000-0000-0000000000aa", "ana@example.test")
     assert first is not None
 
     user = database.provision_auth_user("00000000-0000-0000-0000-0000000000bb", "ana@example.test")
 
     assert user is None
-    assert len(fake_supabase.users) == 1
+    assert len(empty_fake_supabase.users) == 1
 
 
 def test_database_update_user_subscription(monkeypatch, fake_supabase):
     monkeypatch.setattr(database, "supabase", fake_supabase)
-    database.add_user(101, "tester")
 
     ok = database.update_user_subscription(
         user_id=101,

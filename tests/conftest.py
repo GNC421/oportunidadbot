@@ -56,6 +56,28 @@ def event_loop() -> Any:
 
 @pytest.fixture
 def fake_supabase() -> FakeSupabase:
+    """FakeSupabase pre-seeded with test user (id=101, starter+active) for most tests."""
+    fake = FakeSupabase()
+    fake.seed("users", [{
+        "id": 101,
+        "telegram_id": 101,
+        "username": "test_user",
+        "first_name": "Tester",
+        "is_active": True,
+        "plan": "starter",
+        "subscription_status": "active",
+        "email_verified": True,
+        "stripe_customer_id": None,
+        "stripe_subscription_id": None,
+        "current_period_end": None,
+        "cancel_at_period_end": False,
+    }])
+    return fake
+
+
+@pytest.fixture
+def empty_fake_supabase() -> FakeSupabase:
+    """Empty FakeSupabase for tests that need isolation (provision_auth_user tests, etc.)."""
     return FakeSupabase()
 
 
