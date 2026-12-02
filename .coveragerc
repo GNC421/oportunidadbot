@@ -11,6 +11,8 @@ omit =
     app/debug/**
     # Exclude internal logging helpers from coverage
     app/logging_flow.py
+    # Exclude stale backup file (not used by any production code path)
+    app/database_backup_temp.py
 
 [report]
 show_missing = True

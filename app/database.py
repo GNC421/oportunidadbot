@@ -619,6 +619,85 @@ def list_pending_enterprise_invitations(organization_id: int) -> List[Dict[str, 
         return []
 
 
+# ============ Sync Subscription (Stripe Webhook Integration) ============
+
+def sync_user_subscription(
+    user_id: int,
+    plan: str,
+    status: str,
+    stripe_customer_id: Optional[str] = None,
+    stripe_subscription_id: Optional[str] = None,
+    current_period_end: Optional[str] = None,
+    cancel_at_period_end: bool = False,
+    event_created_at: Optional[str] = None,
+) -> bool:
+    """Sincroniza el estado de suscripción desde webhooks de Stripe.
+
+    Llama al RPC public.sync_user_subscription que garantiza:
+    - Idempotencia: eventos duplicados o fuera de orden no sobrescriben estado más reciente.
+    - Seguridad: solo service_role puede ejecutar (RLS protegido).
+    - Atomicidad: todo en una transacción PostgreSQL.
+
+    Args:
+        user_id: ID del usuario en la tabla users.
+        plan: Nombre del plan (starter, professional, enterprise).
+        status: Estado de suscripción (active, trialing, past_due, etc.).
+        stripe_customer_id: ID del customer en Stripe (opcional).
+        stripe_subscription_id: ID de la suscripción en Stripe (opcional).
+        current_period_end: Marca de tiempo del final del período actual (ISO 8601 string).
+        cancel_at_period_end: Si la suscripción se cancelará al final del período.
+        event_created_at: Timestamp del evento Stripe para ordenamiento seguro (ISO 8601 string).
+
+    Returns:
+        True si la sincronización fue exitosa, False en caso de error.
+    """
+    trace = get_trace_service()
+    event_id = _maybe_run_async(trace.start(type=EventType.DATABASE, name="Sync user subscription", input_payload={"user_id": user_id, "plan": plan, "status": status}))
+    try:
+        result = supabase.rpc(
+            "sync_user_subscription",
+            {
+                "p_user_id": user_id,
+                "p_plan": plan,
+                "p_status": status,
+                "p_stripe_customer_id": stripe_customer_id,
+                "p_stripe_subscription_id": stripe_subscription_id,
+                "p_current_period_end": current_period_end,
+                "p_cancel_at_period_end": cancel_at_period_end,
+                "p_event_created_at": event_created_at,
+            },
+        ).execute()
+        logger.info(f"✅ Suscripción sincronizada: user_id={user_id}, plan={plan}, status={status}")
+        return True
+    except Exception as e:
+        logger.error(f"Error sincronizando suscripción para user_id={user_id}: {e}")
+        _maybe_run_async(trace.error(event_id, error=str(e)))
+        return False
+
+
+def set_email_verified(auth_user_id: str, verified: bool = True) -> bool:
+    """Actualiza el campo email_verified en la tabla users.
+
+    Se usa para cachear el estado de verificación del email desde
+    Supabase Auth y evitar llamadas al Admin API en cada request.
+
+    Args:
+        auth_user_id: UUID del usuario en Supabase Auth.
+        verified: Valor a establecer (por defecto True).
+
+    Returns:
+        True si la actualización fue exitosa, False en caso contrario.
+    """
+    try:
+        result = supabase.table('users').update(
+            {'email_verified': verified}
+        ).eq('auth_user_id', auth_user_id).execute()
+        return bool(result.data)
+    except Exception as e:
+        logger.error(f"Error setting email_verified for auth_user_id={auth_user_id}: {e}")
+        return False
+
+
 def update_enterprise_invitation(invitation_id: int, **fields: Any) -> bool:
     """Actualiza el estado/datos de una invitación Enterprise."""
     try:

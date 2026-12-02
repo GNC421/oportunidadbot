@@ -1,0 +1,100 @@
+version: '3.8'
+
+services:
+  # ============================================
+  # BACKEND - FastAPI
+  # ============================================
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: oportunidadbot-backend
+    env_file:
+      - .env
+    environment:
+      - PYTHONUNBUFFERED=1
+      - PYTHONPATH=/app
+      # IMPORTANTE: Supabase remoto con URL válida - DEBE configurarse en .env o aquí
+      # SUPABASE_URL=https://TU_PROYECTO.supabase.co
+      # SUPABASE_KEY=tu_service_role_key
+      # SUPABASE_PUBLISHABLE_KEY=tu_anon_key
+      # SUPABASE_JWKS_URL=https://TU_PROYECTO.supabase.co/auth/v1/.well-known/jwks.json
+      # Override para desarrollo local
+      - WEB_APP_ORIGIN=http://localhost:3000
+      - TELEGRAM_LOGIN_REDIRECT_URI=http://localhost:8000/api/web/auth/telegram/callback
+      - STRIPE_CHECKOUT_SUCCESS_URL=http://localhost:3000/subscription/success
+      - STRIPE_CHECKOUT_CANCEL_URL=http://localhost:3000/subscription/cancel
+      - STRIPE_PORTAL_RETURN_URL=http://localhost:3000/subscription
+      - WEB_SESSION_COOKIE_SECURE=false
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./app:/app/app
+      - ./tests:/app/tests
+      - ./requirements.txt:/app/requirements.txt
+      - ./pytest.ini:/app/pytest.ini
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      start_period: 10s
+      retries: 3
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+
+  # ============================================
+  # FRONTEND - Next.js (webapp) - DEV MODE with Hot Reload
+  # ============================================
+  frontend:
+    build:
+      context: ./webapp
+      dockerfile: Dockerfile.dev
+    container_name: oportunidadbot-frontend
+    # No usar env_file (tiene PORT=8000 que rompe Next.js)
+    # Definir explícitamente solo las variables necesarias
+    environment:
+      - NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
+      - NEXT_PUBLIC_SUPABASE_URL=https://cwrsnzhtwhcighmkwogt.supabase.co
+      - NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_OJL_Ns7WWk_0NIszUCf3fg_GQEgUSSt
+      - NEXT_PUBLIC_TELEGRAM_BOT_USERNAME=8968878065
+      - PORT=3000
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./webapp/src:/app/src
+      - ./webapp/public:/app/public
+      - ./webapp/package.json:/app/package.json
+      - ./webapp/package-lock.json:/app/package-lock.json
+      - ./webapp/tsconfig.json:/app/tsconfig.json
+      - ./webapp/next.config.ts:/app/next.config.ts
+      - ./webapp/postcss.config.mjs:/app/postcss.config.mjs
+      - ./webapp/eslint.config.mjs:/app/eslint.config.mjs
+    restart: unless-stopped
+    depends_on:
+      - backend
+    # -p 3000 fuerza el puerto (Next.js 15+ con Turbopack a veces ignora PORT env var)
+    command: ["npm", "run", "dev", "--", "-p", "3000"]
+
+  # ============================================
+  # OPCIONAL: PostgreSQL Local (para desarrollo sin Supabase remoto)
+  # Requiere cambios en app/database.py para usar asyncpg directo
+  # ============================================
+  # postgres:
+  #   image: postgres:16-alpine
+  #   container_name: oportunidadbot-postgres
+  #   environment:
+  #     - POSTGRES_USER=postgres
+  #     - POSTGRES_PASSWORD=postgres
+  #     - POSTGRES_DB=oportunidadbot
+  #   ports:
+  #     - "5432:5432"
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   restart: unless-stopped
+
+# networks:
+#   default:
+#     name: oportunidadbot-network
+
+# volumes:
+#   postgres_data:

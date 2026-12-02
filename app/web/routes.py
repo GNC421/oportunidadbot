@@ -23,12 +23,14 @@ from .auth import (
     create_session_token,
     exchange_telegram_code,
     read_login_state,
+    require_authenticated_user,
     require_pro_web_user,
     verify_telegram_id_token,
 )
 
 router = APIRouter(prefix="/api/web", tags=["private-web"])
 WebUser = Annotated[dict, Depends(require_pro_web_user)]
+AuthenticatedUser = Annotated[dict, Depends(require_authenticated_user)]
 
 
 class AlertResponse(BaseModel):
@@ -174,13 +176,11 @@ async def telegram_login_callback(code: str, state: str, request: Request) -> Re
     user = database.get_user_by_telegram_id(user_id)
     if not user or not user.get("is_active", True):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User is not registered")
-    if not get_subscription_service().can_access_web_app(user_id) and not database.get_pending_invitation_for_username(user.get("username")):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Professional plan or higher required")
 
     response = RedirectResponse(web_app_origin, status_code=status.HTTP_302_FOUND)
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
-        value=create_session_token(user_id),
+        value=create_session_token(int(user["id"]), telegram_id=int(user.get("telegram_id")) if user.get("telegram_id") else None),
         max_age=settings.WEB_SESSION_MAX_AGE_SECONDS,
         httponly=True,
         secure=settings.WEB_SESSION_COOKIE_SECURE,
@@ -201,13 +201,11 @@ async def telegram_widget_login(request: Request) -> Response:
     user = database.get_user_by_telegram_id(telegram_id)
     if not user or not user.get("is_active", True):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User is not registered")
-    if not get_subscription_service().can_access_web_app(telegram_id) and not database.get_pending_invitation_for_username(user.get("username")):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Professional plan or higher required")
 
     response = Response(status_code=status.HTTP_200_OK)
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
-        value=create_session_token(telegram_id),
+        value=create_session_token(int(user["id"]), telegram_id=int(user.get("telegram_id")) if user.get("telegram_id") else None),
         max_age=settings.WEB_SESSION_MAX_AGE_SECONDS,
         httponly=True,
         secure=settings.WEB_SESSION_COOKIE_SECURE,
@@ -224,9 +222,24 @@ async def logout(response: Response) -> Response:
 
 
 @router.get("/me")
-async def get_current_web_user(user: WebUser) -> dict:
-    subscription = get_subscription_service().get_current_subscription(int(user["id"]))
-    return {"id": user["id"], "username": user.get("username", ""), "plan": subscription.plan.value}
+async def get_current_web_user(user: AuthenticatedUser) -> dict:
+    access_context = get_subscription_service().get_access_context(int(user["id"]))
+    return {
+        "id": user["id"],
+        "email": user.get("email"),
+        "email_verified": user.get("email_verified", False),
+        "username": user.get("username", ""),
+        "plan": access_context["plan"],
+        "status": access_context["subscription_status"],
+        "access": {
+            "is_active": access_context["is_active"],
+            "can_access_web_app": access_context["can_access_web_app"],
+            "can_manage_sources": access_context["can_manage_sources"],
+            "cancel_at_period_end": access_context["cancel_at_period_end"],
+            "current_period_end": access_context["current_period_end"],
+            "enterprise": access_context["enterprise"],
+        },
+    }
 
 
 @router.get("/alerts", response_model=list[AlertResponse])
@@ -320,7 +333,7 @@ async def delete_feed(feed_id: int, user: WebUser) -> Response:
 
 
 @router.get("/subscription", response_model=SubscriptionResponse)
-async def get_subscription(user: WebUser) -> SubscriptionResponse:
+async def get_subscription(user: AuthenticatedUser) -> SubscriptionResponse:
     user_id = int(user["id"])
     service = get_subscription_service()
     subscription = service.get_current_subscription(user_id)
@@ -350,7 +363,7 @@ async def get_subscription(user: WebUser) -> SubscriptionResponse:
 
 
 @router.post("/subscription/checkout", response_model=CheckoutResponse)
-async def create_subscription_checkout(payload: CheckoutRequest, user: WebUser) -> CheckoutResponse:
+async def create_subscription_checkout(payload: CheckoutRequest, user: AuthenticatedUser) -> CheckoutResponse:
     user_id = int(user["id"])
     try:
         plan = Plan(payload.plan)
@@ -371,7 +384,7 @@ async def create_subscription_checkout(payload: CheckoutRequest, user: WebUser) 
 
 
 @router.post("/subscription/portal", response_model=PortalResponse)
-async def create_subscription_portal(user: WebUser) -> PortalResponse:
+async def create_subscription_portal(user: AuthenticatedUser) -> PortalResponse:
     user_id = int(user["id"])
     subscription = get_subscription_service().get_current_subscription(user_id)
     if not subscription.stripe_customer_id:

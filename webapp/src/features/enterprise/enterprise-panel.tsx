@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CircleAlert, Loader2, Plus, Trash2 } from "lucide-react";
-import { parseErrorDetail } from "@/lib/api-client";
+import { apiFetch, parseErrorDetail } from "@/lib/api-client";
 import type { EnterpriseStats, EnterpriseTree } from "./types";
 
 const ROLE_LABELS: Record<string, string> = { OWNER: "Propietario", MANAGER: "Responsable", EMPLOYEE: "Empleado" };
@@ -10,11 +10,9 @@ const PERIOD_OPTIONS = [7, 30, 90];
 
 export function EnterprisePanel({
   tree,
-  apiBaseUrl,
   onReload,
 }: {
   tree: EnterpriseTree;
-  apiBaseUrl?: string;
   onReload: () => Promise<void>;
 }) {
   const [periodDays, setPeriodDays] = useState(30);
@@ -37,11 +35,10 @@ export function EnterprisePanel({
   useEffect(() => {
     let cancelled = false;
     async function loadStats() {
-      if (!apiBaseUrl) return;
       setIsLoadingStats(true);
       setStatsError(null);
       try {
-        const response = await fetch(`${apiBaseUrl}/api/web/enterprise/stats?period_days=${periodDays}`, { credentials: "include" });
+        const response = await apiFetch(`/api/web/enterprise/stats?period_days=${periodDays}`);
         if (!response.ok) throw new Error("No se pudieron cargar las estadísticas.");
         const body = (await response.json()) as EnterpriseStats;
         if (!cancelled) setStats(body);
@@ -55,7 +52,7 @@ export function EnterprisePanel({
     return () => {
       cancelled = true;
     };
-  }, [apiBaseUrl, periodDays]);
+  }, [periodDays]);
 
   async function handleInvite(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -63,9 +60,8 @@ export function EnterprisePanel({
     setInviteError(null);
     setInviteToken(null);
     try {
-      const response = await fetch(`${apiBaseUrl}/api/web/enterprise/invitations`, {
+      const response = await apiFetch("/api/web/enterprise/invitations", {
         method: "POST",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           role: inviteRole,
@@ -91,9 +87,8 @@ export function EnterprisePanel({
     setActionError(null);
     setPendingMemberId(userId);
     try {
-      const response = await fetch(`${apiBaseUrl}/api/web/enterprise/members/${userId}`, {
+      const response = await apiFetch(`/api/web/enterprise/members/${userId}`, {
         method: "PATCH",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ parent_user_id: Number(newParentId) }),
       });
@@ -111,9 +106,8 @@ export function EnterprisePanel({
     setActionError(null);
     setPendingMemberId(userId);
     try {
-      const response = await fetch(`${apiBaseUrl}/api/web/enterprise/members/${userId}`, {
+      const response = await apiFetch(`/api/web/enterprise/members/${userId}`, {
         method: "DELETE",
-        credentials: "include",
       });
       if (!response.ok) {
         setActionError(await parseErrorDetail(response, "No se pudo eliminar al empleado de la organización."));

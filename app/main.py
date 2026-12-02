@@ -211,26 +211,66 @@ async def create_customer_portal_session(payload: StripePortalRequest) -> JSONRe
 
 
 @app.get("/stripe/customers/{customer_id}")
-async def get_stripe_customer(customer_id: str) -> JSONResponse:
-    """Consulta un customer en Stripe."""
+async def get_stripe_customer(request: Request, customer_id: str) -> JSONResponse:
+    """Consulta un customer en Stripe. Requiere autenticación y verifica propiedad del recurso."""
+    from app.web.auth import resolve_request_user
+
+    # Requerir autenticación
     try:
-        customer = get_stripe_service().get_customer(customer_id)
+        user = resolve_request_user(request)
+    except HTTPException:
+        raise HTTPException(status_code=401, detail="Authentication required")
+
+    # Verificar que el customer pertenece al usuario autenticado
+    stripe_service = get_stripe_service()
+    try:
+        customer = stripe_service.get_customer(customer_id)
+        # Verificar que el customer_id coincide con el del usuario
+        user_stripe_customer = database.get_user_by_stripe_customer_id(customer_id)
+        if not user_stripe_customer:
+            logger.warning("Customer queried not owned by authenticated user", user_id=user["id"], customer_id=customer_id)
+            raise HTTPException(status_code=404, detail="Customer not found")
+        if str(user_stripe_customer.get("id")) != str(user.get("id")):
+            raise HTTPException(status_code=403, detail="Access denied")
         return JSONResponse(content={"customer": dict(customer)})
     except StripeIntegrationError as exc:
         raise HTTPException(status_code=500, detail=str(exc))
+    except HTTPException:
+        raise
     except Exception:
         logger.exception("Error consultando customer", customer_id=customer_id)
         raise HTTPException(status_code=500, detail="No se pudo consultar el customer")
 
 
 @app.get("/stripe/subscriptions/{subscription_id}")
-async def get_stripe_subscription(subscription_id: str) -> JSONResponse:
-    """Consulta una suscripción en Stripe."""
+async def get_stripe_subscription(request: Request, subscription_id: str) -> JSONResponse:
+    """Consulta una suscripción en Stripe. Requiere autenticación y verifica propiedad del recurso."""
+    from app.web.auth import resolve_request_user
+
+    # Requerir autenticación
     try:
-        subscription = get_stripe_service().get_subscription(subscription_id)
-        return JSONResponse(content={"subscription": dict(subscription)})
+        user = resolve_request_user(request)
+    except HTTPException:
+        raise HTTPException(status_code=401, detail="Authentication required")
+
+    stripe_service = get_stripe_service()
+    try:
+        subscription = stripe_service.get_subscription(subscription_id)
+        # Verificar que la suscripción pertenece al usuario autenticado
+        subscription_dict = dict(subscription)
+        customer_id = subscription_dict.get("customer")
+        if customer_id:
+            user_stripe_customer = database.get_user_by_stripe_customer_id(customer_id)
+            if not user_stripe_customer:
+                logger.warning("Subscription queried not owned by authenticated user", user_id=user["id"], subscription_id=subscription_id)
+                raise HTTPException(status_code=404, detail="Subscription not found")
+            if str(user_stripe_customer.get("id")) != str(user.get("id")):
+                raise HTTPException(status_code=403, detail="Access denied")
+        return JSONResponse(content={"subscription": subscription_dict})
     except StripeIntegrationError as exc:
         raise HTTPException(status_code=500, detail=str(exc))
+    except HTTPException:
+        raise
     except Exception:
         logger.exception("Error consultando suscripción", subscription_id=subscription_id)
         raise HTTPException(status_code=500, detail="No se pudo consultar la suscripción")
@@ -245,22 +285,28 @@ async def stripe_webhook_endpoint(request: Request) -> JSONResponse:
 
     payload = await request.body()
 
+    # Firma/payload inválido -> 400 (no reintentable).
     try:
         stripe_service = get_stripe_service()
         event = stripe_service.construct_webhook_event(payload=payload, signature=signature)
-        processed = stripe_service.process_webhook_event(event)
-        if not processed:
-            raise HTTPException(status_code=500, detail="No se pudo procesar el evento")
-        return JSONResponse(content={"ok": True})
-    except HTTPException:
-        raise
     except StripeIntegrationError as exc:
         raise HTTPException(status_code=500, detail=str(exc))
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid payload")
     except Exception:
-        logger.exception("Error procesando webhook de Stripe")
+        logger.warning("Firma de webhook Stripe inválida")
         raise HTTPException(status_code=400, detail="Invalid Stripe signature")
+
+    # Fallo transitorio de procesamiento -> 500 para que Stripe reintente.
+    try:
+        processed = stripe_service.process_webhook_event(event)
+    except Exception:
+        logger.exception("Error procesando webhook de Stripe")
+        raise HTTPException(status_code=500, detail="No se pudo procesar el evento")
+
+    if not processed:
+        raise HTTPException(status_code=500, detail="No se pudo procesar el evento")
+    return JSONResponse(content={"ok": True})
 
 
 # --- Admin endpoints ---

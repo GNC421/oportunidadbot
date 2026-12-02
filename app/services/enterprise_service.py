@@ -216,7 +216,7 @@ class EnterpriseService:
             raise EnterpriseError("No se pudo crear la invitación en este momento", 500)
         return invitation
 
-    def accept_invitation(self, token: str, accepting_user_id: int) -> dict[str, Any]:
+    def accept_invitation(self, token: str, accepting_user_id: int, accepting_username: Optional[str] = None) -> dict[str, Any]:
         invitation = database.get_enterprise_invitation_by_token(token)
         if not invitation:
             raise EnterpriseError("Invitación no encontrada", 404)
@@ -225,6 +225,14 @@ class EnterpriseService:
         if self._is_expired(invitation):
             database.update_enterprise_invitation(int(invitation["id"]), status="expired")
             raise EnterpriseError("Esta invitación ha caducado", 410)
+
+        # Invitación dirigida a un username de Telegram: solo esa identidad puede aceptarla.
+        # Sin telegram_username es un enlace abierto, aceptable por cualquier cuenta autenticada.
+        invited_username = str(invitation.get("telegram_username") or "").strip()
+        if invited_username:
+            accepting = (accepting_username or "").strip().lower()
+            if not accepting or accepting != invited_username.lower():
+                raise EnterpriseError("Invitación no válida para esta cuenta", 403)
 
         existing_membership = database.get_enterprise_membership(accepting_user_id)
         if existing_membership and existing_membership.get("status") == "active":

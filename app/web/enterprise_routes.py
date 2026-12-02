@@ -133,7 +133,7 @@ async def create_invitation(payload: CreateInvitationRequest, user: WebUser) -> 
 async def accept_invitation(payload: AcceptInvitationRequest, user: AuthenticatedUser) -> MemberResponse:
     service = get_enterprise_service()
     try:
-        membership = service.accept_invitation(payload.token, int(user["id"]))
+        membership = service.accept_invitation(payload.token, int(user["id"]), user.get("username"))
     except EnterpriseError as exc:
         _raise(exc)
     return MemberResponse(
@@ -141,7 +141,7 @@ async def accept_invitation(payload: AcceptInvitationRequest, user: Authenticate
         parent_user_id=membership.get("parent_user_id"),
         role=membership["role"],
         status=membership["status"],
-        username=user.get("username", ""),
+        username=user.get("username") or "",
     )
 
 

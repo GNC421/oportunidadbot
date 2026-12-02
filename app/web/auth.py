@@ -14,7 +14,7 @@ from fastapi import HTTPException, Request, status
 from loguru import logger
 
 from app.config import settings
-from app.database import get_user, get_user_by_auth_user_id, provision_auth_user
+from app.database import get_user, get_user_by_auth_user_id, provision_auth_user, set_email_verified
 from app.services.subscription_service import get_subscription_service
 
 SESSION_COOKIE_NAME = "ob_web_session"
@@ -172,12 +172,15 @@ def verify_telegram_id_token(id_token: str, nonce: str) -> int:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Telegram identity token")
 
 
-def create_session_token(user_id: int) -> str:
+def create_session_token(user_id: int, telegram_id: int | None = None) -> str:
     secret = settings.WEB_SESSION_SECRET
     if not secret:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Web login is not configured")
 
-    return _create_signed_token({"user_id": user_id, "issued_at": int(time.time())}, SESSION_TOKEN_PURPOSE)
+    payload: dict[str, Any] = {"user_id": user_id, "issued_at": int(time.time())}
+    if telegram_id is not None:
+        payload["telegram_id"] = telegram_id
+    return _create_signed_token(payload, SESSION_TOKEN_PURPOSE)
 
 
 def get_session_user_id(token: str | None) -> int:
@@ -290,6 +293,8 @@ def _provision_bearer_user(auth_user_id: str, claims: dict[str, Any]) -> dict[st
     user = provision_auth_user(auth_user_id, email)
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
+    # Cache email_verified in user row to avoid Admin API call on every request
+    set_email_verified(auth_user_id, True)
     return user
 
 
@@ -304,6 +309,13 @@ def _resolve_bearer_user(authorization: str) -> dict[str, Any]:
     user = get_user_by_auth_user_id(auth_user_id)
     if user is None:
         user = _provision_bearer_user(auth_user_id, claims)
+    else:
+        # Cache email_verified to avoid repeated Admin API calls
+        # This also updates the cached value when email is verified
+        try:
+            set_email_verified(auth_user_id, True)
+        except Exception:
+            pass  # Non-critical: proceed with existing user
     if not user.get("is_active", True):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
     return user
