@@ -31,7 +31,7 @@ def _login(client: TestClient, user_id: int) -> None:
 
 
 def _seed_professional_user(fake_supabase, user_id: int = 101, **extra) -> None:
-    user = {"id": user_id, "username": "ana", "is_active": True, "plan": "professional"}
+    user = {"id": user_id, "username": "ana", "is_active": True, "plan": "professional", "subscription_status": "active"}
     user.update(extra)
     fake_supabase.seed("users", [user])
 

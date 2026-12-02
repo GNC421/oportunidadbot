@@ -340,8 +340,8 @@ def test_bearer_inactive_user_rejected(monkeypatch, fake_supabase):
 # ---------------------------------------------------------------------------
 
 
-def test_bearer_provisions_user_when_email_confirmed(monkeypatch, fake_supabase):
-    _configure(monkeypatch, fake_supabase)
+def test_bearer_provisions_user_when_email_confirmed(monkeypatch, empty_fake_supabase):
+    _configure(monkeypatch, empty_fake_supabase)
     private_key, public_key = _ec_key_pair()
     _install_fake_jwk_client(monkeypatch, key=public_key)
     admin_calls = _install_fake_admin_api(
@@ -357,7 +357,7 @@ def test_bearer_provisions_user_when_email_confirmed(monkeypatch, fake_supabase)
     assert user["plan"] == "starter"
     assert user["subscription_status"] == "inactive"
     assert user["is_active"] is True
-    assert len(fake_supabase.users) == 1
+    assert len(empty_fake_supabase.users) == 1
     assert admin_calls[0]["url"] == f"{SUPABASE_TEST_URL}/auth/v1/admin/users/{AUTH_USER_ID}"
     assert admin_calls[0]["headers"] == {
         "apikey": "service-role-key",
@@ -365,8 +365,8 @@ def test_bearer_provisions_user_when_email_confirmed(monkeypatch, fake_supabase)
     }
 
 
-def test_bearer_second_login_returns_same_row_without_admin_call(monkeypatch, fake_supabase):
-    _configure(monkeypatch, fake_supabase)
+def test_bearer_second_login_returns_same_row_without_admin_call(monkeypatch, empty_fake_supabase):
+    _configure(monkeypatch, empty_fake_supabase)
     private_key, public_key = _ec_key_pair()
     _install_fake_jwk_client(monkeypatch, key=public_key)
     admin_calls = _install_fake_admin_api(
@@ -379,12 +379,12 @@ def test_bearer_second_login_returns_same_row_without_admin_call(monkeypatch, fa
     second = auth_mod.resolve_request_user(_bearer_request(token))
 
     assert second["id"] == first["id"]
-    assert len(fake_supabase.users) == 1
+    assert len(empty_fake_supabase.users) == 1
     assert len(admin_calls) == 1
 
 
-def test_bearer_provisioning_falls_back_to_admin_email(monkeypatch, fake_supabase):
-    _configure(monkeypatch, fake_supabase)
+def test_bearer_provisioning_falls_back_to_admin_email(monkeypatch, empty_fake_supabase):
+    _configure(monkeypatch, empty_fake_supabase)
     private_key, public_key = _ec_key_pair()
     _install_fake_jwk_client(monkeypatch, key=public_key)
     _install_fake_admin_api(
@@ -398,10 +398,11 @@ def test_bearer_provisioning_falls_back_to_admin_email(monkeypatch, fake_supabas
     user = auth_mod.resolve_request_user(_bearer_request(token))
 
     assert user["email"] == "admin@example.test"
+    assert len(empty_fake_supabase.users) == 1
 
 
-def test_bearer_unconfirmed_email_returns_403(monkeypatch, fake_supabase):
-    _configure(monkeypatch, fake_supabase)
+def test_bearer_unconfirmed_email_returns_403(monkeypatch, empty_fake_supabase):
+    _configure(monkeypatch, empty_fake_supabase)
     private_key, public_key = _ec_key_pair()
     _install_fake_jwk_client(monkeypatch, key=public_key)
     _install_fake_admin_api(monkeypatch, payload={"email": "ana@example.test", "email_confirmed_at": None})
@@ -410,7 +411,7 @@ def test_bearer_unconfirmed_email_returns_403(monkeypatch, fake_supabase):
     with pytest.raises(HTTPException) as exc:
         auth_mod.resolve_request_user(_bearer_request(token))
     assert exc.value.status_code == 403
-    assert fake_supabase.users == []
+    assert len(empty_fake_supabase.users) == 0
 
 
 @pytest.mark.parametrize(
@@ -423,8 +424,8 @@ def test_bearer_unconfirmed_email_returns_403(monkeypatch, fake_supabase):
     ],
     ids=["connection-error", "http-500", "invalid-json", "unexpected-payload"],
 )
-def test_bearer_admin_api_failure_returns_503(monkeypatch, fake_supabase, admin_kwargs):
-    _configure(monkeypatch, fake_supabase)
+def test_bearer_admin_api_failure_returns_503(monkeypatch, empty_fake_supabase, admin_kwargs):
+    _configure(monkeypatch, empty_fake_supabase)
     private_key, public_key = _ec_key_pair()
     _install_fake_jwk_client(monkeypatch, key=public_key)
     _install_fake_admin_api(monkeypatch, **admin_kwargs)
@@ -433,13 +434,13 @@ def test_bearer_admin_api_failure_returns_503(monkeypatch, fake_supabase, admin_
     with pytest.raises(HTTPException) as exc:
         auth_mod.resolve_request_user(_bearer_request(token))
     assert exc.value.status_code == 503
-    assert fake_supabase.users == []
+    assert len(empty_fake_supabase.users) == 0
 
 
-def test_bearer_provisioning_conflict_returns_401(monkeypatch, fake_supabase):
+def test_bearer_provisioning_conflict_returns_401(monkeypatch, empty_fake_supabase):
     """Mismo email con otro auth_user_id: provision devuelve None y se rechaza."""
-    _configure(monkeypatch, fake_supabase)
-    fake_supabase.seed(
+    _configure(monkeypatch, empty_fake_supabase)
+    empty_fake_supabase.seed(
         "users",
         [{"id": 10**12 + 9, "auth_user_id": "another-auth-user", "email": "ana@example.test", "is_active": True}],
     )
@@ -454,7 +455,7 @@ def test_bearer_provisioning_conflict_returns_401(monkeypatch, fake_supabase):
     with pytest.raises(HTTPException) as exc:
         auth_mod.resolve_request_user(_bearer_request(token))
     assert exc.value.status_code == 401
-    assert len(fake_supabase.users) == 1
+    assert len(empty_fake_supabase.users) == 1
 
 
 # ---------------------------------------------------------------------------
@@ -464,7 +465,7 @@ def test_bearer_provisioning_conflict_returns_401(monkeypatch, fake_supabase):
 
 def _cookie_request(monkeypatch, fake_supabase, method: str, origin: str | None) -> Any:
     _configure(monkeypatch, fake_supabase)
-    fake_supabase.seed("users", [{"id": 55, "username": "cookie-user", "is_active": True, "plan": "professional"}])
+    fake_supabase.seed("users", [{"id": 55, "username": "cookie-user", "is_active": True, "plan": "professional", "subscription_status": "active"}])
     headers = {"Origin": origin} if origin is not None else {}
     return _request(headers=headers, cookies={auth_mod.SESSION_COOKIE_NAME: auth_mod.create_session_token(55)}, method=method)
 
@@ -540,7 +541,7 @@ def test_me_endpoint_accepts_bearer_token(monkeypatch, fake_supabase):
 
 
 def test_delete_feed_rejects_foreign_origin_with_cookie(monkeypatch, fake_supabase):
-    fake_supabase.seed("users", [{"id": 55, "username": "cookie-user", "is_active": True, "plan": "professional"}])
+    fake_supabase.seed("users", [{"id": 55, "username": "cookie-user", "is_active": True, "plan": "professional", "subscription_status": "active"}])
     fake_supabase.seed("feeds", [{"id": 7, "user_id": 55, "url": "https://source.test/feed", "is_active": True}])
     client = _client(monkeypatch, fake_supabase)
     client.cookies.set(auth_mod.SESSION_COOKIE_NAME, auth_mod.create_session_token(55))
@@ -552,7 +553,7 @@ def test_delete_feed_rejects_foreign_origin_with_cookie(monkeypatch, fake_supaba
 
 
 def test_delete_feed_allows_matching_origin_with_cookie(monkeypatch, fake_supabase):
-    fake_supabase.seed("users", [{"id": 55, "username": "cookie-user", "is_active": True, "plan": "professional"}])
+    fake_supabase.seed("users", [{"id": 55, "username": "cookie-user", "is_active": True, "plan": "professional", "subscription_status": "active"}])
     fake_supabase.seed("feeds", [{"id": 7, "user_id": 55, "url": "https://source.test/feed", "is_active": True}])
     client = _client(monkeypatch, fake_supabase)
     client.cookies.set(auth_mod.SESSION_COOKIE_NAME, auth_mod.create_session_token(55))
