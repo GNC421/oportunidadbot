@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 import { siteConfig } from "@/lib/site";
 
@@ -16,17 +17,16 @@ const spaceGrotesk = Space_Grotesk({
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   title: {
-    default: "OportunidadBot | Automatización y alertas para profesionales inmobiliarios",
+    default: "OportunidadBot: Monitoriza oportunidades inmobiliarias con IA y alertas Telegram",
     template: `%s | ${siteConfig.name}`,
   },
-  description:
-    "OportunidadBot automatiza la monitorización de fuentes online y detecta oportunidades inmobiliarias con IA. Recibe alertas por Telegram cuando aparece una publicación relevante. Acceso anticipado.",
+  description: siteConfig.description,
   keywords: [
-    "automatización inmobiliaria",
-    "oportunidades inmobiliarias",
-    "alertas inmobiliarias",
-    "software para agentes inmobiliarios",
-    "IA para inmobiliarias",
+    "software captación inmobiliaria",
+    "monitorización oportunidades inmobiliarias",
+    "alertas inmobiliarias Telegram",
+    "IA inmobiliaria",
+    "captar propietarios",
   ],
   alternates: {
     canonical: "/",
@@ -36,15 +36,13 @@ export const metadata: Metadata = {
     locale: siteConfig.locale,
     url: siteConfig.url,
     siteName: siteConfig.name,
-    title: "OportunidadBot | Automatización y alertas para profesionales inmobiliarios",
-    description:
-      "Detecta oportunidades inmobiliarias en tiempo real: monitorización automática, IA y alertas por Telegram para profesionales del sector.",
+    title: "OportunidadBot: Detecta oportunidades inmobiliarias antes que la competencia",
+    description: siteConfig.description,
   },
   twitter: {
     card: "summary_large_image",
-    title: "OportunidadBot | Automatización y alertas para profesionales inmobiliarios",
-    description:
-      "Detecta oportunidades inmobiliarias en tiempo real: monitorización automática, IA y alertas por Telegram para profesionales del sector.",
+    title: "OportunidadBot: Monitoriza y recibe alertas de oportunidades inmobiliarias",
+    description: siteConfig.description,
   },
   icons: {
     icon: "/icon",
@@ -77,6 +75,24 @@ export default function RootLayout({
       lang="es"
       className={`${inter.variable} ${spaceGrotesk.variable} h-full antialiased`}
     >
+      <head>
+        <Script
+          async
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-5XB3777S"
+          strategy="beforeInteractive"
+        />
+        <Script
+          id="gtm-init"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `
+              window.dataLayer = window.dataLayer || [];
+              function gtag(){dataLayer.push(arguments);}
+              gtag('js', new Date());
+            `,
+          }}
+        />
+      </head>
       <body className="min-h-full flex flex-col">
         {children}
         <script

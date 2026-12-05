@@ -8,7 +8,7 @@ from tests.mocks.fake_supabase import FakeSupabase
 @pytest.fixture
 def db_seed() -> dict:
     return {
-        "users": [{"id": 101, "username": "seed_user", "is_active": True}],
+        "users": [{"id": 101, "telegram_id": 101, "username": "seed_user", "is_active": True}],
         "feeds": [{"id": 1, "user_id": 101, "url": "https://rss.local/feed.xml", "is_active": True}],
         "alerts": [],
     }

@@ -12,7 +12,7 @@ from app.services import alert_service
 @pytest.mark.asyncio
 async def test_alert_then_database_mark_sent(monkeypatch, fake_supabase, fake_telegram):
     monkeypatch.setattr(database, "supabase", fake_supabase)
-    monkeypatch.setattr(alert_service, "get_user", lambda _uid: {"id": 101})
+    monkeypatch.setattr(alert_service, "get_user", lambda _uid: {"id": 101, "telegram_id": 101})
     sys.modules["app.bot"] = SimpleNamespace(application=SimpleNamespace(bot=fake_telegram))
 
     payload = {"title": "A", "summary": "B", "link": "https://post/1", "author": "u"}
