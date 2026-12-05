@@ -11,7 +11,7 @@ export const siteConfig = {
   tagline: "IA para oportunidades inmobiliarias",
   url: normalizeUrl(process.env.NEXT_PUBLIC_SITE_URL ?? FALLBACK_SITE_URL),
   description:
-    "OportunidadBot automatiza la monitorización de fuentes online y la detección de oportunidades inmobiliarias mediante IA, con alertas en tiempo real por Telegram.",
+    "Monitoriza fuentes online (Reddit, Milanuncios, foros) y recibe alertas por Telegram cuando la IA detecta oportunidades inmobiliarias reales. Acceso anticipado para agencias y captadores.",
   locale: "es_ES",
   links: {
     linkedin: process.env.NEXT_PUBLIC_LINKEDIN_URL ?? "",
