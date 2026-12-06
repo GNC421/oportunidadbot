@@ -50,20 +50,91 @@ export const metadata: Metadata = {
   },
 };
 
-const organizationJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: siteConfig.name,
-  url: siteConfig.url,
-  description: siteConfig.description,
-};
+// --- JSON-LD Generators ---
 
-const websiteJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  name: siteConfig.name,
-  url: siteConfig.url,
-};
+function getOrganizationJsonLd() {
+  const org = siteConfig.organization;
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: org.name,
+    legalName: org.legalName,
+    url: org.url,
+    logo: org.logo,
+    description: siteConfig.description,
+    sameAs: org.sameAs.filter(Boolean),
+    contactPoint: org.contactPoint,
+  };
+}
+
+function getWebsiteJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: siteConfig.name,
+    url: siteConfig.url,
+    potentialAction: {
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: `${siteConfig.url}/blog?q={search_term_string}`,
+      },
+      "query-input": "required name=search_term_string",
+    },
+  };
+}
+
+function getSoftwareApplicationJsonLd() {
+  const sw = siteConfig.software;
+  return {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: sw.name,
+    applicationCategory: sw.applicationCategory,
+    operatingSystem: sw.operatingSystem,
+    description: sw.description,
+    offers: sw.offers,
+    url: siteConfig.url,
+  };
+}
+
+const faqsForJsonLd = [
+  {
+    question: "¿Necesito conocimientos técnicos para configurarlo?",
+    answer:
+      "No. El objetivo del producto es que solo tengas que pegar una URL y empezar a recibir alertas relevantes.",
+  },
+  {
+    question: "¿Qué tipo de fuentes puede monitorizar?",
+    answer:
+      "Cualquier fuente compatible con RSSHub o transformable a un feed RSS, incluyendo plataformas como Reddit, Milanuncios o Tablón de Anuncios.",
+  },
+  {
+    question: "¿OportunidadBot notifica todo lo que encuentra?",
+    answer:
+      "No. La propuesta de valor es filtrar ruido y avisarte solo de publicaciones que la IA considere oportunidades inmobiliarias reales.",
+  },
+  {
+    question: "¿Ya está disponible para contratar?",
+    answer:
+      "Todavía no. Esta landing está orientada a captar interesados para acceso anticipado antes del lanzamiento oficial.",
+  },
+];
+
+function getFAQPageJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqsForJsonLd.map((faq) => ({
+      "@type": "Question",
+      name: faq.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: faq.answer,
+      },
+    })),
+  };
+}
 
 export default function RootLayout({
   children,
@@ -97,13 +168,22 @@ export default function RootLayout({
         {children}
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(getOrganizationJsonLd()) }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(getWebsiteJsonLd()) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(getSoftwareApplicationJsonLd()) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(getFAQPageJsonLd()) }}
         />
       </body>
     </html>
   );
 }
+
