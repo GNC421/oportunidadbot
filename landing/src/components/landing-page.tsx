@@ -560,9 +560,9 @@ export function LandingPage() {
 
         <MotionSection className="mb-24">
           <SectionHeading
-            eyebrow="Mockups"
-            title="Visualiza cómo se sentiría el producto el día que tu equipo empiece a usarlo."
-            description="Los siguientes bloques son placeholders orientados a producto para comunicar claridad, velocidad y control."
+            eyebrow="Vista previa"
+            title="Visualiza cómo funciona el flujo de trabajo en tu día a día."
+            description="Ejemplo ilustrativo de cómo la plataforma organiza fuentes, procesa las publicaciones con IA y envía alertas a Telegram."
           />
 
           <div className="mt-12 grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
@@ -572,7 +572,7 @@ export function LandingPage() {
                   <p className="text-sm text-muted-foreground">Vista principal</p>
                   <h3 className="mt-2 text-2xl font-semibold">Pipeline de oportunidades</h3>
                 </div>
-                <Badge variant="outline">Placeholder UI</Badge>
+                <Badge variant="outline">Ejemplo de interfaz</Badge>
               </div>
               <div className="mt-6 grid gap-4 md:grid-cols-[0.7fr_1.3fr]">
                 <div className="rounded-[1.5rem] border border-border bg-background/70 p-4">
@@ -604,7 +604,7 @@ export function LandingPage() {
                           <p className="text-sm font-medium">{item}</p>
                           <ChevronRight className="h-4 w-4 text-slate-400" />
                         </div>
-                        <p className="mt-2 text-sm text-slate-400">Placeholder de resultado enriquecido con resumen de IA, ubicación y prioridad.</p>
+                        <p className="mt-2 text-sm text-slate-400">Resultado enriquecido con análisis de IA, ubicación extraída y score de relevancia.</p>
                       </div>
                     ))}
                   </div>
