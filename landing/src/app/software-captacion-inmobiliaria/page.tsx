@@ -47,16 +47,9 @@ export default function SoftwareCaptacionPage() {
             <nav className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
               <a href="/#beneficios" className="transition hover:text-foreground">Beneficios</a>
               <a href="/#como-funciona" className="transition hover:text-foreground">Cómo funciona</a>
-              <Link passHref>
-                <a href="/#beneficios" className="transition hover:text-foreground">Beneficios</a>
-              </Link>
-              <Link passHref>
-                <a href="/#precios" className="transition hover:text-foreground">Precios</a>
-              </Link>
-              <Link passHref>
-                <a href="/about" className="transition hover:text-foreground">Sobre nosotros</a>
-              </Link>
-            </nav>
+              <a href="/#precios" className="transition hover:text-foreground">Precios</a>
+              <Link href="/about" className="transition hover:text-foreground">Sobre nosotros</a>
+            </div>
           </div>
         </header>
 
