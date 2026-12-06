@@ -190,3 +190,7 @@ test-results/
 user_data/
 user_db/
 *.userdata
+
+#
+webapp/.next/
+webapp/.env*
