@@ -10,11 +10,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { useState } from "react";
 import { motion } from "framer-motion";
-import { Globe, Radar, Bot, ShieldCheck } from "lucide-react";
+import { Globe, ShieldCheck, Clock3, Search, Folder } from "lucide-react";
 
-import { isRealUrl, siteConfig } from "@/lib/site";
+import { siteConfig } from "@/lib/site";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
@@ -30,52 +29,7 @@ const staggerGroup = {
   },
 };
 
-const features = [
-  {
-    icon: Globe,
-    title: "Monitorización de fuentes",
-    description:
-      "Transformamos cualquier fuente online (Reddit, foros, Tablón de Anuncios) en un feed RSS compatible para vigilancia continua.",
-  },
-  {
-    icon: Radar,
-    title: "Filtrado por IA",
-    description:
-      "Nuestra IA vertical inmobiliaria analiza intención, ubicación y operación para descartar ruido y dejar solo oportunidades reales.",
-  },
-  {
-    icon: Bot,
-    title: "Alertas en Telegram",
-    description:
-      "Recibe notificaciones instantáneas por Telegram solo cuando se detecta una oportunidad que encaja con tu perfil de búsqueda.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Enfoque vertical",
-    description:
-      "El producto está afínado al lenguaje y matices del sector inmobiliario: operaciones de venta, alquiler, inversión y coliving.",
-  },
-];
-
-const useCases = [
-  {
-    title: "Agencias inmobiliarias",
-    description: "Detectan nuevos inmuebles y oportunidades antes que la competencia usando IA para filtrar ruido.",
-    icon: Globe,
-  },
-  {
-    title: "Captadores e inversores",
-    description: "Reciben señales rápidas para evaluar operaciones con margen y evitar pérdidas por descoordinación del mercado.",
-    icon: Radar,
-  },
-  {
-    title: "Personal shoppers inmobiliarios",
-    description: "Configuran fuentes personalizadas para encontrar propiedades que coincidan con criterios de cliente.",
-    icon: Bot,
-  },
-];
-
-function SoftwareCaptacionPage() {
+export default function SoftwareCaptacionPage() {
   return (
     <main className="relative overflow-hidden">
       <section className="mx-auto flex min-h-screen w-full max-w-7xl flex-col px-6 pb-16 pt-6 sm:px-8 lg:px-10">
@@ -83,7 +37,7 @@ function SoftwareCaptacionPage() {
           <div className="glass-panel mx-auto flex max-w-6xl items-center justify-between rounded-full px-5 py-3">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/25">
-                <Bot className="h-5 w-5" />
+                <Globe className="h-5 w-5" />
               </div>
               <div>
                 <p className="font-display text-lg font-semibold">OportunidadBot</p>
@@ -91,10 +45,17 @@ function SoftwareCaptacionPage() {
               </div>
             </div>
             <nav className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
-              <a href="#como-funciona" className="transition hover:text-foreground">Cómo funciona</a>
-              <a href="#beneficios" className="transition hover:text-foreground">Beneficios</a>
-              <a href="/#precios" className="transition hover:text-foreground">Precios</a>
-              <Link href="/about" className="transition hover:text-foreground">Sobre nosotros</Link>
+              <a href="/#beneficios" className="transition hover:text-foreground">Beneficios</a>
+              <a href="/#como-funciona" className="transition hover:text-foreground">Cómo funciona</a>
+              <Link passHref>
+                <a href="/#beneficios" className="transition hover:text-foreground">Beneficios</a>
+              </Link>
+              <Link passHref>
+                <a href="/#precios" className="transition hover:text-foreground">Precios</a>
+              </Link>
+              <Link passHref>
+                <a href="/about" className="transition hover:text-foreground">Sobre nosotros</a>
+              </Link>
             </nav>
           </div>
         </header>
@@ -143,8 +104,37 @@ function SoftwareCaptacionPage() {
               variants={staggerGroup}
               className="mt-10 grid gap-4 sm:grid-cols-3"
             >
-              {features.map((feature) => (
-                <motion.div key={feature.label} variants={fadeUp}>
+              {[
+                {
+                  icon: Globe,
+                  title: "Monitorización de fuentes",
+                  description:
+                    "Transformamos cualquier fuente online (Reddit, foros, Tablón de Anuncios) en un feed RSS compatible para vigilancia continua.",
+                },
+                {
+                  icon: Radar,
+                  title: "Filtrado por IA",
+                  description:
+                    "Nuestra IA vertical inmobiliaria analiza intención, ubicación y operación para descartar ruido y dejar solo oportunidades reales.",
+                },
+                {
+                  icon: Bot,
+                  title: "Alertas en Telegram",
+                  description:
+                    "Recibe notificaciones instantáneas por Telegram solo cuando se detecta una oportunidad que encaja con tu perfil de búsqueda.",
+                },
+                {
+                  icon: ShieldCheck,
+                  title: "Enfoque vertical",
+                  description:
+                    "El producto está afínado al lenguaje y matices del sector inmobiliario: operaciones de venta, alquiler, inversión y coliving.",
+                },
+              ].map((feature) => (
+                <motion.div
+                  key={feature.icon}
+                  variants={fadeUp}
+                  className="rounded-3xl bg-card-strong/80 p-6 hover:bg-card-strong/90 transition-colors duration-200"
+                >
                   <Card className="rounded-3xl bg-card-strong/80">
                     <CardContent className="p-5">
                       <p className="text-sm text-muted-foreground">{feature.title}</p>
@@ -195,35 +185,7 @@ function SoftwareCaptacionPage() {
               </div>
             </div>
           </motion.div>
-        </div>
-      </section>
-
-      <div className="mx-auto max-w-7xl px-6 pb-24 sm:px-8 lg:px-10">
-        <motion.div
-          className="glass-panel mb-24 rounded-[2rem] px-6 py-5"
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.3 }}
-          variants={staggerGroup}
-        >
-          <div className="grid gap-4 md:grid-cols-4">
-            {[
-              "Monitorización continua",
-              "Clasificación mediante IA",
-              "Alertas por Telegram",
-              "Setup en menos de un minuto",
-            ].map((item) => (
-              <motion.div
-                key={item}
-                variants={fadeUp}
-                className="flex items-center gap-3 rounded-2xl border border-border/60 bg-card-strong/80 px-4 py-4 text-sm font-medium text-foreground"
-              >
-                <Check className="h-4 w-4 text-primary" />
-                {item}
-              </motion.div>
-            ))}
-          </div>
-        </motion.div>
+        </section>
 
         <MotionSection id="como-funciona" className="mb-24">
           <SectionHeading
@@ -268,7 +230,11 @@ function SoftwareCaptacionPage() {
             ].map((step, index) => {
               const Icon = step.icon;
               return (
-                <motion.div key={step.title} variants={fadeUp}>
+                <motion.div
+                  key={step.title}
+                  variants={fadeUp}
+                  className="group rounded-3xl border border-border bg-card-strong/80 p-6 hover:bg-card-strong/90 transition-colors duration-200"
+                >
                   <Card className="h-full rounded-[1.75rem]">
                     <CardHeader>
                       <div className="flex items-center justify-between">
@@ -283,7 +249,7 @@ function SoftwareCaptacionPage() {
                   </Card>
                 </motion.div>
               );
-            }))}
+            })}
           </motion.div>
         </MotionSection>
 
@@ -301,11 +267,40 @@ function SoftwareCaptacionPage() {
             viewport={{ once: true, amount: 0.2 }}
             variants={staggerGroup}
           >
-            {features.map((benefit) => {
+            {[
+              {
+                icon: Globe,
+                title: "Monitorización de fuentes",
+                description:
+                  "Transformamos cualquier fuente online (Reddit, foros, Tablón de Anuncios) en un feed RSS compatible para vigilancia continua.",
+              },
+              {
+                icon: Radar,
+                title: "Filtrado por IA",
+                description:
+                  "Nuestra IA vertical inmobiliaria analiza intención, ubicación y operación para descartar ruido y dejar solo oportunidades reales.",
+              },
+              {
+                icon: Bot,
+                title: "Alertas en Telegram",
+                description:
+                  "Recibe notificaciones instantáneas por Telegram solo cuando se detecta una oportunidad que encaja con tu perfil de búsqueda.",
+              },
+              {
+                icon: ShieldCheck,
+                title: "Enfoque vertical",
+                description:
+                  "El producto está afínado al lenguaje y matices del sector inmobiliario: operaciones de venta, alquiler, inversión y coliving.",
+              },
+            ].map((benefit) => {
               const Icon = benefit.icon;
 
               return (
-                <motion.div key={benefit.title} variants={fadeUp}>
+                <motion.div
+                  key={benefit.icon}
+                  variants={fadeUp}
+                  className="group rounded-3xl border border-border bg-card-strong/80 p-6 hover:bg-card-strong/90 transition-colors duration-200"
+                >
                   <Card className="h-full rounded-[1.75rem] bg-card-strong/85">
                     <CardHeader>
                       <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-foreground">
@@ -329,7 +324,23 @@ function SoftwareCaptacionPage() {
             align="center"
           />
           <div className="mt-12 grid gap-5 lg:grid-cols-3">
-            {useCases.map((item) => {
+            {[
+              {
+                title: "Agencias inmobiliarias",
+                description: "Detectan nuevos inmuebles y oportunidades antes que la competencia usando IA para filtrar ruido.",
+                icon: Globe,
+              },
+              {
+                title: "Captadores e inversores",
+                description: "Reciben señales rápidas para evaluar operaciones con margen y evitar pérdidas por descoordinación del mercado.",
+                icon: Radar,
+              },
+              {
+                title: "Personal shoppers inmobiliarios",
+                description: "Configuran fuentes personalizadas para encontrar propiedades que coincidan con criterios de cliente.",
+                icon: Bot,
+              },
+            ].map((item) => {
               const Icon = item.icon;
 
               return (
@@ -406,7 +417,7 @@ function SoftwareCaptacionPage() {
                     {plan.features.map((feature) => (
                       <li key={feature} className="flex items-start gap-3">
                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                        {feature}
+                        <span>{feature}</span>
                       </li>
                     ))}
                   </ul>

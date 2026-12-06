@@ -48,8 +48,12 @@ export default function PreciosPage() {
             <nav className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
               <a href="/#beneficios" className="transition hover:text-foreground">Beneficios</a>
               <a href="/#como-funciona" className="transition hover:text-foreground">Cómo funciona</a>
-              <Link href="/" className="transition hover:text-foreground">Home</a>
-              <Link href="/about" className="transition hover:text-foreground">Sobre nosotros</a>
+              <Link passHref>
+                <a href="/" className="transition hover:text-foreground">Home</a>
+              </Link>
+              <Link passHref>
+                <a href="/about" className="transition hover:text-foreground">Sobre nosotros</a>
+              </Link>
             </nav>
           </div>
         </header>

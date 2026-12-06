@@ -4,7 +4,16 @@ import { siteConfig } from "@/lib/site";
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
 
-  const routes = ["", "/about", "/software-captacion-inmobiliaria", "/precios"];
+  const routes = [
+    "",
+    "/about",
+    "/software-captacion-inmobiliaria",
+    "/precios",
+    "/blog",
+    "/privacidad",
+    "/terminos",
+    "/avisolegal",
+  ];
 
   return routes.map((route) => ({
     url: `${siteConfig.url}${route}`,
