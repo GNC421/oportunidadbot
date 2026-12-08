@@ -46,6 +46,29 @@ export const siteConfig = {
     description:
       "Monitoriza fuentes online (Reddit, Milanuncios, foros) y recibe alertas por Telegram cuando la IA detecta oportunidades inmobiliarias reales.",
   },
+  pricingPlans: {
+    Starter: {
+      name: "Starter",
+      price: "9.90€",
+      description: "Para profesionales que quieren validar una fuente crítica.",
+      features: ["Hasta 3 fuentes", "Alertas por Telegram", "IA vertical inmobiliaria"],
+      featured: false,
+    },
+    Professional: {
+      name: "Professional",
+      price: "24.90€",
+      description: "Pensado para equipos comerciales que necesitan cobertura diaria.",
+      featured: true,
+      features: ["Hasta 15 fuentes", "Prioridad en procesamiento", "Panel de oportunidades"],
+    },
+    Enterprise: {
+      name: "Enterprise",
+      price: "79.90€",
+      description: "Para agencias y redes con mayor volumen y necesidades avanzadas.",
+      featured: false,
+      features: ["Fuentes ilimitadas", "Equipos y permisos", "Soporte prioritario y onboarding"],
+    },
+  } as const,
 } as const;
 
 export function isRealUrl(value: string) {

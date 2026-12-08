@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { SectionHeading } from "@/components/section-heading";
 import { Badge } from "@/components/ui/badge";
@@ -6,12 +8,13 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
-import { Globe, ShieldCheck, Clock3, Search, Folder } from "lucide-react";
+import { Globe, ShieldCheck, Clock3, Search, Folder, Sparkles, ArrowRight, Radar, Bot, Check } from "lucide-react";
 
 import { siteConfig } from "@/lib/site";
 
@@ -48,8 +51,8 @@ export default function SoftwareCaptacionPage() {
               <a href="/#beneficios" className="transition hover:text-foreground">Beneficios</a>
               <a href="/#como-funciona" className="transition hover:text-foreground">Cómo funciona</a>
               <a href="/#precios" className="transition hover:text-foreground">Precios</a>
-              <Link href="/about" className="transition hover:text-foreground">Sobre nosotros</a>
-            </div>
+              <Link passHref href="/about" className="transition hover:text-foreground">Sobre nosotros</Link>
+            </nav>
           </div>
         </header>
 
@@ -89,7 +92,7 @@ export default function SoftwareCaptacionPage() {
                 </a>
               </Button>
               <Button asChild variant="outline" size="lg">
-                <a href="#como-funciona">Ver cómo funciona</a>
+                <Link passHref href="#como-funciona" className="transition hover:text-foreground">Ver cómo funciona</Link>
               </Button>
             </motion.div>
 
@@ -124,7 +127,7 @@ export default function SoftwareCaptacionPage() {
                 },
               ].map((feature) => (
                 <motion.div
-                  key={feature.icon}
+                  key={feature.icon.toString()}
                   variants={fadeUp}
                   className="rounded-3xl bg-card-strong/80 p-6 hover:bg-card-strong/90 transition-colors duration-200"
                 >
@@ -178,257 +181,249 @@ export default function SoftwareCaptacionPage() {
               </div>
             </div>
           </motion.div>
-        </section>
 
-        <MotionSection id="como-funciona" className="mb-24">
-          <SectionHeading
-            eyebrow="Cómo funciona"
-            title="Automatiza la vigilancia del mercado con un flujo pensado para captar primero."
-            description="Solo añades una URL. OportunidadBot transforma, monitoriza, clasifica y alerta sin intervención manual."
-            align="center"
-          />
+          <motion.section id="como-funciona" className="mb-24">
+            <SectionHeading
+              eyebrow="Cómo funciona"
+              title="Automatiza la vigilancia del mercado con un flujo pensado para captar primero."
+              description="Solo añades una URL. OportunidadBot transforma, monitoriza, clasifica y alerta sin intervención manual."
+              align="center"
+            />
+            <motion.div
+              className="mt-12 grid gap-5 lg:grid-cols-4"
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.2 }}
+              variants={staggerGroup}
+            >
+              {[
+                {
+                  icon: Globe,
+                  title: "Añade una fuente",
+                  description:
+                    "Introduce la URL de la web o búsqueda que quieras vigilar. OportunidadBot se encarga del resto.",
+                },
+                {
+                  icon: Radar,
+                  title: "La convertimos en feed",
+                  description:
+                    "Transformamos la URL en un RSS compatible mediante RSSHub para monitorizar cambios cada pocos minutos.",
+                },
+                {
+                  icon: Bot,
+                  title: "La IA analiza contexto",
+                  description:
+                    "El sistema interpreta intención, ubicación, tipo de operación y valor potencial para descartar ruido.",
+                },
+                {
+                  icon: ShieldCheck,
+                  title: "Recibes solo oportunidades",
+                  description:
+                    "Telegram te avisa en tiempo real cuando aparece una oportunidad inmobiliaria relevante y con intención real.",
+                },
+              ].map((step, index) => {
+                const Icon = step.icon;
+                return (
+                  <motion.div
+                    key={step.title}
+                    variants={fadeUp}
+                    className="group rounded-3xl border border-border bg-card-strong/80 p-6 hover:bg-card-strong/90 transition-colors duration-200"
+                  >
+                    <Card className="h-full rounded-[1.75rem]">
+                      <CardHeader>
+                        <div className="flex items-center justify-between">
+                          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground">
+                            <Icon className="h-5 w-5" />
+                          </div>
+                          <span className="text-sm text-muted-foreground">Paso {index + 1}</span>
+                        </div>
+                        <CardTitle>{step.title}</CardTitle>
+                        <CardDescription>{step.description}</CardDescription>
+                      </CardHeader>
+                    </Card>
+                  </motion.div>
+                );
+              })}
+            </motion.div>
+          </motion.section>
 
-          <motion.div
-            className="mt-12 grid gap-5 lg:grid-cols-4"
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.2 }}
-            variants={staggerGroup}
-          >
-            {[
-              {
-                icon: Globe,
-                title: "Añade una fuente",
-                description:
-                  "Introduce la URL de la web o búsqueda que quieras vigilar. OportunidadBot se encarga del resto.",
-              },
-              {
-                icon: Radar,
-                title: "La convertimos en feed",
-                description:
-                  "Transformamos la URL en un RSS compatible mediante RSSHub para monitorizar cambios cada pocos minutos.",
-              },
-              {
-                icon: Bot,
-                title: "La IA analiza contexto",
-                description:
-                  "El sistema interpreta intención, ubicación, tipo de operación y valor potencial para descartar ruido.",
-              },
-              {
-                icon: ShieldCheck,
-                title: "Recibes solo oportunidades",
-                description:
-                  "Telegram te avisa en tiempo real cuando aparece una oportunidad inmobiliaria relevante y con intención real.",
-              },
-            ].map((step, index) => {
-              const Icon = step.icon;
-              return (
-                <motion.div
-                  key={step.title}
-                  variants={fadeUp}
-                  className="group rounded-3xl border border-border bg-card-strong/80 p-6 hover:bg-card-strong/90 transition-colors duration-200"
-                >
-                  <Card className="h-full rounded-[1.75rem]">
-                    <CardHeader>
-                      <div className="flex items-center justify-between">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground">
+          <motion.section id="beneficios" className="mb-24">
+            <SectionHeading
+              eyebrow="Beneficios"
+              title="Una ventaja operativa clara para equipos que compiten por velocidad y calidad de captación."
+              description="La propuesta no es leer más publicaciones, sino actuar antes y con mejor contexto."
+            />
+            <motion.div
+              className="mt-12 grid gap-5 md:grid-cols-2 xl:grid-cols-3"
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.2 }}
+              variants={staggerGroup}
+            >
+              {[
+                {
+                  icon: Globe,
+                  title: "Monitorización de fuentes",
+                  description:
+                    "Transformamos cualquier fuente online (Reddit, foros, Tablón de Anuncios) en un feed RSS compatible para vigilancia continua.",
+                },
+                {
+                  icon: Radar,
+                  title: "Filtrado por IA",
+                  description:
+                    "Nuestra IA vertical inmobiliaria analiza intención, ubicación y operación para descartar ruido y dejar solo oportunidades reales.",
+                },
+                {
+                  icon: Bot,
+                  title: "Alertas en Telegram",
+                  description:
+                    "Recibe notificaciones instantáneas por Telegram solo cuando se detecta una oportunidad que encaja con tu perfil de búsqueda.",
+                },
+                {
+                  icon: ShieldCheck,
+                  title: "Enfoque vertical",
+                  description:
+                    "El producto está afínado al lenguaje y matices del sector inmobiliario: operaciones de venta, alquiler, inversión y coliving.",
+                },
+              ].map((benefit) => {
+                const Icon = benefit.icon;
+
+                return (
+                  <motion.div
+                    key={benefit.icon.toString()}
+                    variants={fadeUp}
+                    className="group rounded-3xl border border-border bg-card-strong/80 p-6 hover:bg-card-strong/90 transition-colors duration-200"
+                  >
+                    <Card className="h-full rounded-[1.75rem] bg-card-strong/85">
+                      <CardHeader>
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-foreground">
                           <Icon className="h-5 w-5" />
                         </div>
-                        <span className="text-sm text-muted-foreground">Paso {index + 1}</span>
-                      </div>
-                      <CardTitle>{step.title}</CardTitle>
-                      <CardDescription>{step.description}</CardDescription>
-                    </CardHeader>
-                  </Card>
-                </motion.div>
-              );
-            })}
-          </motion.div>
-        </MotionSection>
+                        <CardTitle>{benefit.title}</CardTitle>
+                        <CardDescription>{benefit.description}</CardDescription>
+                      </CardHeader>
+                    </Card>
+                  </motion.div>
+                );
+              })}
+            </motion.div>
+          </motion.section>
 
-        <MotionSection id="beneficios" className="mb-24">
-          <SectionHeading
-            eyebrow="Beneficios"
-            title="Una ventaja operativa clara para equipos que compiten por velocidad y calidad de captación."
-            description="La propuesta no es leer más publicaciones, sino actuar antes y con mejor contexto."
-          />
+          <motion.section className="mb-24">
+            <SectionHeading
+              eyebrow="Casos de uso"
+              title="Diseñado para perfiles que viven de detectar señales antes de que se conviertan en oportunidad pública."
+              description="El producto se adapta a distintas operativas dentro del mismo vertical inmobiliario."
+              align="center"
+            />
+            <div className="mt-12 grid gap-5 lg:grid-cols-3">
+              {[
+                {
+                  title: "Agencias inmobiliarias",
+                  description: "Detectan nuevos inmuebles y oportunidades antes que la competencia usando IA para filtrar ruido.",
+                  icon: Globe,
+                },
+                {
+                  title: "Captadores e inversores",
+                  description: "Reciben señales rápidas para evaluar operaciones con margen y evitar pérdidas por descoordinación del mercado.",
+                  icon: Radar,
+                },
+                {
+                  title: "Personal shoppers inmobiliarios",
+                  description: "Configuran fuentes personalizadas para encontrar propiedades que coincidan con criterios de cliente.",
+                  icon: Bot,
+                },
+              ].map((item) => {
+                const Icon = item.icon;
 
-          <motion.div
-            className="mt-12 grid gap-5 md:grid-cols-2 xl:grid-cols-3"
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.2 }}
-            variants={staggerGroup}
-          >
-            {[
-              {
-                icon: Globe,
-                title: "Monitorización de fuentes",
-                description:
-                  "Transformamos cualquier fuente online (Reddit, foros, Tablón de Anuncios) en un feed RSS compatible para vigilancia continua.",
-              },
-              {
-                icon: Radar,
-                title: "Filtrado por IA",
-                description:
-                  "Nuestra IA vertical inmobiliaria analiza intención, ubicación y operación para descartar ruido y dejar solo oportunidades reales.",
-              },
-              {
-                icon: Bot,
-                title: "Alertas en Telegram",
-                description:
-                  "Recibe notificaciones instantáneas por Telegram solo cuando se detecta una oportunidad que encaja con tu perfil de búsqueda.",
-              },
-              {
-                icon: ShieldCheck,
-                title: "Enfoque vertical",
-                description:
-                  "El producto está afínado al lenguaje y matices del sector inmobiliario: operaciones de venta, alquiler, inversión y coliving.",
-              },
-            ].map((benefit) => {
-              const Icon = benefit.icon;
-
-              return (
-                <motion.div
-                  key={benefit.icon}
-                  variants={fadeUp}
-                  className="group rounded-3xl border border-border bg-card-strong/80 p-6 hover:bg-card-strong/90 transition-colors duration-200"
-                >
-                  <Card className="h-full rounded-[1.75rem] bg-card-strong/85">
+                return (
+                  <Card key={item.title} className="rounded-[1.75rem]">
                     <CardHeader>
-                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-foreground">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground">
                         <Icon className="h-5 w-5" />
                       </div>
-                      <CardTitle>{benefit.title}</CardTitle>
-                      <CardDescription>{benefit.description}</CardDescription>
+                      <CardTitle>{item.title}</CardTitle>
+                      <CardDescription>{item.description}</CardDescription>
                     </CardHeader>
                   </Card>
-                </motion.div>
-              );
-            })}
-          </motion.div>
-        </MotionSection>
+                );
+              })}
+            </div>
+          </motion.section>
 
-        <MotionSection className="mb-24">
-          <SectionHeading
-            eyebrow="Casos de uso"
-            title="Diseñado para perfiles que viven de detectar señales antes de que se conviertan en oportunidad pública."
-            description="El producto se adapta a distintas operativas dentro del mismo vertical inmobiliario."
-            align="center"
-          />
-          <div className="mt-12 grid gap-5 lg:grid-cols-3">
-            {[
-              {
-                title: "Agencias inmobiliarias",
-                description: "Detectan nuevos inmuebles y oportunidades antes que la competencia usando IA para filtrar ruido.",
-                icon: Globe,
-              },
-              {
-                title: "Captadores e inversores",
-                description: "Reciben señales rápidas para evaluar operaciones con margen y evitar pérdidas por descoordinación del mercado.",
-                icon: Radar,
-              },
-              {
-                title: "Personal shoppers inmobiliarios",
-                description: "Configuran fuentes personalizadas para encontrar propiedades que coincidan con criterios de cliente.",
-                icon: Bot,
-              },
-            ].map((item) => {
-              const Icon = item.icon;
-
-              return (
-                <Card key={item.title} className="rounded-[1.75rem]">
+          <motion.section id="precios" className="mb-24">
+            <SectionHeading
+              eyebrow="Precios"
+              title="Tres planes para anticipar el encaje de valor antes del lanzamiento."
+              description="No son precios definitivos. Sirven para comunicar posicionamiento y ayudarte a evaluar el potencial retorno."
+              align="center"
+            />
+            <div className="mt-4 text-center text-sm text-muted-foreground">
+              Los precios pueden variar antes del lanzamiento.
+            </div>
+            <div className="mt-12 grid gap-5 xl:grid-cols-3">
+              {[
+                {
+                  name: "Starter",
+                  price: "9.90€",
+                  description: "Para profesionales que quieren validar una fuente crítica.",
+                  features: ["Hasta 3 fuentes", "Alertas por Telegram", "IA vertical inmobiliaria"],
+                  featured: false,
+                },
+                {
+                  name: "Professional",
+                  price: "24.90€",
+                  description: "Pensado para equipos comerciales que necesitan cobertura diaria.",
+                  featured: true,
+                  features: ["Hasta 15 fuentes", "Prioridad en procesamiento", "Panel de oportunidades"],
+                },
+                {
+                  name: "Enterprise",
+                  price: "79.90€",
+                  description: "Para agencias y redes con mayor volumen y necesidades avanzadas.",
+                  featured: false,
+                  features: ["Fuentes ilimitadas", "Equipos y permisos", "Soporte prioritario y onboarding"],
+                },
+              ].map((plan) => (
+                <Card
+                  key={plan.name}
+                  className={cn(
+                    "rounded-[2rem]",
+                    plan.featured && "border-primary/40 bg-card-strong shadow-[0_28px_90px_-48px_rgba(15,118,110,0.8)]"
+                  )}
+                >
                   <CardHeader>
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground">
-                      <Icon className="h-5 w-5" />
+                    <div className="flex items-center justify-between">
+                      <CardTitle>{plan.name}</CardTitle>
+                      {plan.featured ? <Badge>Más equilibrado</Badge> : null}
                     </div>
-                    <CardTitle>{item.title}</CardTitle>
-                    <CardDescription>{item.description}</CardDescription>
+                    <div className="flex items-end gap-2">
+                      <span className="font-display text-5xl font-semibold">{plan.price}</span>
+                      <span className="pb-1 text-sm text-muted-foreground">/mes</span>
+                    </div>
+                    <CardDescription>{plan.description}</CardDescription>
                   </CardHeader>
+                  <CardContent>
+                    <ul className="space-y-3 text-sm text-muted">
+                      {plan.features.map((feature) => (
+                        <li key={feature} className="flex items-start gap-3">
+                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                          <span>{feature}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </CardContent>
+                  <CardFooter>
+                    <Button asChild variant={plan.featured ? "default" : "outline"} className="w-full">
+                      <a href="#contacto">Quiero acceso anticipado</a>
+                    </Button>
+                  </CardFooter>
                 </Card>
-              );
-            })}
-          </div>
-        </MotionSection>
-
-        <MotionSection id="precios" className="mb-24">
-          <SectionHeading
-            eyebrow="Precios"
-            title="Tres planes para anticipar el encaje de valor antes del lanzamiento."
-            description="No son precios definitivos. Sirven para comunicar posicionamiento y ayudarte a evaluar el potencial retorno."
-            align="center"
-          />
-
-          <div className="mt-4 text-center text-sm text-muted-foreground">
-            Los precios pueden variar antes del lanzamiento.
-          </div>
-
-          <div className="mt-12 grid gap-5 xl:grid-cols-3">
-            {[
-              {
-                name: "Starter",
-                price: "9.90€",
-                description: "Para profesionales que quieren validar una fuente crítica.",
-                features: ["Hasta 3 fuentes", "Alertas por Telegram", "IA vertical inmobiliaria"],
-                featured: false,
-              },
-              {
-                name: "Professional",
-                price: "24.90€",
-                description: "Pensado para equipos comerciales que necesitan cobertura diaria.",
-                featured: true,
-                features: ["Hasta 15 fuentes", "Prioridad en procesamiento", "Panel de oportunidades"],
-              },
-              {
-                name: "Enterprise",
-                price: "79.90€",
-                description: "Para agencias y redes con mayor volumen y necesidades avanzadas.",
-                featured: false,
-                features: ["Fuentes ilimitadas", "Equipos y permisos", "Soporte prioritario y onboarding"],
-              },
-            ].map((plan) => (
-              <Card
-                key={plan.name}
-                className={cn(
-                  "rounded-[2rem]",
-                  plan.featured && "border-primary/40 bg-card-strong shadow-[0_28px_90px_-48px_rgba(15,118,110,0.8)]"
-                )}
-              >
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <CardTitle>{plan.name}</CardTitle>
-                    {plan.featured ? <Badge>Más equilibrado</Badge> : null}
-                  </div>
-                  <div className="flex items-end gap-2">
-                    <span className="font-display text-5xl font-semibold">{plan.price}</span>
-                    <span className="pb-1 text-sm text-muted-foreground">/mes</span>
-                  </div>
-                  <CardDescription>{plan.description}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <ul className="space-y-3 text-sm text-muted">
-                    {plan.features.map((feature) => (
-                      <li key={feature} className="flex items-start gap-3">
-                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                        <span>{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </CardContent>
-                <CardFooter>
-                  <Button asChild variant={plan.featured ? "default" : "outline"} className="w-full">
-                    <a href="#contacto">Quiero acceso anticipado</a>
-                  </Button>
-                </CardFooter>
-              </Card>
-            ))}
-          </div>
-        </MotionSection>
-      </div>
+              ))}
+            </div>
+          </motion.section>
+        </div>
+      </section>
     </main>
   );
-}
-
-export default function SoftwareCaptacionPage() {
-  return <SoftwareCaptacionPage />;
 }

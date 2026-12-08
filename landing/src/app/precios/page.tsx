@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { SectionHeading } from "@/components/section-heading";
 import { Badge } from "@/components/ui/badge";
@@ -7,14 +9,14 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
+  CardFooter,
   CardTitle,
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { useState } from "react";
 import { motion } from "framer-motion";
-import { Globe, ShieldCheck, TimerReset, ScanSearch } from "lucide-react";
+import { Globe, ShieldCheck, TimerReset, ScanSearch, Check, Sparkles } from "lucide-react";
 
-import { pricingPlans, isRealUrl, siteConfig } from "@/lib/site";
+import { isRealUrl, siteConfig } from "@/lib/site";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
@@ -48,12 +50,8 @@ export default function PreciosPage() {
             <nav className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
               <a href="/#beneficios" className="transition hover:text-foreground">Beneficios</a>
               <a href="/#como-funciona" className="transition hover:text-foreground">Cómo funciona</a>
-              <Link passHref>
-                <a href="/" className="transition hover:text-foreground">Home</a>
-              </Link>
-              <Link passHref>
-                <a href="/about" className="transition hover:text-foreground">Sobre nosotros</a>
-              </Link>
+              <Link passHref href="/" className="transition hover:text-foreground">Home</Link>
+              <Link passHref href="/about" className="transition hover:text-foreground">Sobre nosotros</Link>
             </nav>
           </div>
         </header>
@@ -91,7 +89,7 @@ export default function PreciosPage() {
                 <a href="#contacto">Quiero acceso anticipado</a>
               </Button>
               <Button asChild variant="outline" size="lg">
-                <a href="#precios">Ver planes</a>
+                <Link passHref href="#precios" className="transition hover:text-foreground">Ver planes</Link>
               </Button>
             </motion.div>
 
@@ -99,7 +97,7 @@ export default function PreciosPage() {
               variants={staggerGroup}
               className="mt-10 grid gap-4 sm:grid-cols-3"
             >
-              {pricingPlans.map((plan) => (
+              {Object.values(siteConfig.pricingPlans).map((plan) => (
                 <motion.div key={plan.name} variants={fadeUp}>
                   <Card className="rounded-3xl bg-card-strong/80">
                     <CardHeader>
@@ -122,7 +120,7 @@ export default function PreciosPage() {
                         {plan.features.map((feature) => (
                           <li key={feature} className="flex items-start gap-3">
                             <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                            <span dangerouslySetInnerHTML={feature} />
+                            <span dangerouslySetInnerHTML={{ __html: feature }} />
                           </li>
                         ))}
                       </ul>
@@ -158,7 +156,7 @@ export default function PreciosPage() {
                 <div className="mt-5 space-y-4">
                   <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
                     <p className="text-xs text-slate-400">Fuentes monitorizadas</p>
-                    <p className="mt-2 text-3xl font-semibold">{pricingPlans[0]?.features?.[0]?.includes?.("Hasta 3") ? "Hasta 3" : "N/A"}</p>
+                    <p className="mt-2 text-3xl font-semibold">{siteConfig.pricingPlans.Starter?.features?.[0]?.includes?.("Hasta 3") ? "Hasta 3" : "N/A"}</p>
                     <p className="mt-1 text-sm text-slate-400">por plan (según nivel)</p>
                   </div>
 
@@ -176,66 +174,64 @@ export default function PreciosPage() {
 
                   <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
                     <p className="text-xs text-slate-400">Prioridad de procesamiento</p>
-                    <p className="mt-2 text-3xl font-semibold">{pricingPlans[1]?.featured ? "Alta" : "Estándar"}</p>
+                    <p className="mt-2 text-3xl font-semibold">{siteConfig.pricingPlans.Professional?.featured ? "Alta" : "Estándar"}</p>
                     <p className="mt-1 text-sm text-slate-400">según plan seleccionado</p>
                   </div>
                 </div>
               </div>
             </div>
           </motion.div>
-        </section>
 
-        <MotionSection id="precios" className="mb-24">
-          <SectionHeading
-            eyebrow="Precios"
-            title="Tres planes para anticipar el encaje de valor antes del lanzamiento."
-            description="No son precios definitivos. Sirven para comunicar posicionamiento y ayudarte a evaluar el potencial retorno."
-            align="center"
-          />
-
-          <div className="mt-4 text-center text-sm text-muted-foreground">
-            Los precios pueden variar antes del lanzamiento.
-          </div>
-
-          <div className="mt-12 grid gap-5 xl:grid-cols-3">
-            {pricingPlans.map((plan) => (
-              <Card
-                key={plan.name}
-                className={cn(
-                  "rounded-[2rem]",
-                  plan.featured && "border-primary/40 bg-card-strong shadow-[0_28px_90px_-48px_rgba(15,118,110,0.8)]"
-                )}
-              >
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <CardTitle>{plan.name}</CardTitle>
-                    {plan.featured ? <Badge>Más equilibrado</Badge> : null}
-                  </div>
-                  <div className="flex items-end gap-2">
-                    <span className="font-display text-5xl font-semibold">{plan.price}</span>
-                    <span className="pb-1 text-sm text-muted-foreground">/mes</span>
-                  </div>
-                  <CardDescription>{plan.description}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <ul className="space-y-3 text-sm text-muted">
-                    {plan.features.map((feature) => (
-                      <li key={feature} className="flex items-start gap-3">
-                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                        <span dangerouslySetInnerHTML={feature} />
-                      </li>
-                    ))
-                  </ul>
-                </CardContent>
-                <CardFooter>
-                  <Button asChild variant={plan.featured ? "default" : "outline"} className="w-full">
-                    <a href="#contacto">Quiero acceso anticipado</a>
-                  </Button>
-                </CardFooter>
-              </Card>
-            ))}
-          </div>
-        </MotionSection>
+          <motion.section id="precios" className="mb-24">
+            <SectionHeading
+              eyebrow="Precios"
+              title="Tres planes para anticipar el encaje de valor antes del lanzamiento."
+              description="No son precios definitivos. Sirven para comunicar posicionamiento y ayudarte a evaluar el potencial retorno."
+              align="center"
+            />
+            <div className="mt-4 text-center text-sm text-muted-foreground">
+              Los precios pueden variar antes del lanzamiento.
+            </div>
+            <div className="mt-12 grid gap-5 xl:grid-cols-3">
+              {Object.values(siteConfig.pricingPlans).map((plan) => (
+                <Card
+                  key={plan.name}
+                  className={cn(
+                    "rounded-[2rem]",
+                    plan.featured && "border-primary/40 bg-card-strong shadow-[0_28px_90px_-48px_rgba(15,118,110,0.8)]"
+                  )}
+                >
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <CardTitle>{plan.name}</CardTitle>
+                      {plan.featured ? <Badge>Más equilibrado</Badge> : null}
+                    </div>
+                    <div className="flex items-end gap-2">
+                      <span className="font-display text-5xl font-semibold">{plan.price}</span>
+                      <span className="pb-1 text-sm text-muted-foreground">/mes</span>
+                    </div>
+                    <CardDescription>{plan.description}</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <ul className="space-y-3 text-sm text-muted">
+                      {plan.features.map((feature) => (
+                        <li key={feature} className="flex items-start gap-3">
+                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                          <span dangerouslySetInnerHTML={{ __html: feature }} />
+                        </li>
+                      ))}
+                    </ul>
+                  </CardContent>
+                  <CardFooter>
+                    <Button asChild variant={plan.featured ? "default" : "outline"} className="w-full">
+                      <a href="#contacto">Quiero acceso anticipado</a>
+                    </Button>
+                  </CardFooter>
+                </Card>
+              ))}
+            </div>
+          </motion.section>
+        </div>
       </section>
     </main>
   );
