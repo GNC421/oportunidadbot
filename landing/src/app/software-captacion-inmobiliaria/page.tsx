@@ -58,10 +58,10 @@ export default function SoftwareCaptacionPage() {
 
         <div className="grid flex-1 items-center gap-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
           <motion.div
-            className="max-w-3xl"
             initial="hidden"
             animate="visible"
             variants={staggerGroup}
+            className="max-w-100% w-full"
           >
             <motion.div variants={fadeUp}>
               <Badge variant="accent" className="mb-6 w-fit gap-2 px-4 py-1.5 text-sm">

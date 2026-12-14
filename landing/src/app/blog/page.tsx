@@ -176,7 +176,7 @@ export default function BlogPage() {
             initial={{ opacity: 0, x: 32 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.7, ease: "easeOut", delay: 0.12 }}
-            className="relative"
+            className="relative w-full max-w-100%"
           >
             <div className="grid-surface glass-panel relative overflow-hidden rounded-[2rem] p-4 sm:p-6">
               <div className="absolute inset-x-10 top-0 h-32 rounded-full bg-primary/10 blur-3xl" />
