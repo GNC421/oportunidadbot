@@ -36,34 +36,34 @@ const staggerGroup = {
 // Estos representan clusters editoriales del roadmap y son contenido evergreen.
 const blogPosts = [
   {
-    slug: "captacion-inmobiliaria",
-    title: "Captación inmobiliaria: estrategias para detectar oportunidades antes que la competencia",
+    slug: "como-encontrar-particulares-que-venden-su-casa",
+    title: "Cómo encontrar particulares que venden su casa (guía)",
     description:
-      "Guía evergreen sobre los fundamentos de la captación en el sector inmobiliario y cómo la automatización puede amplificar tus resultados.",
+      "Guía práctica para detectar propietarios que venden sin intermediarios: fuentes, señales de intención y método para llegar antes que tu competencia.",
   },
   {
-    slug: "automatizacion-fuentes",
+    slug: "captacion-inmobiliaria-estrategias-detectar-oportunidades",
+    title: "Captación inmobiliaria: estrategias para detectar oportunidades antes que la competencia",
+    description:
+      "Estrategias de captación inmobiliaria para detectar oportunidades antes: ampliar fuentes, definir señales, reducir tiempo de reacción y priorizar contactos.",
+  },
+  {
+    slug: "automatizacion-fuentes-online-alertas-inteligentes",
     title: "Automatización de fuentes online: de la vigilancia manual a las alertas inteligentes",
     description:
       "Evergreen: cómo pasar de la revisión puntual de publicaciones a un flujo continuo de monitorización con RSS y herramientas IA.",
   },
   {
-    slug: "ia-oportunidades",
+    slug: "ia-filtrar-ruido-detectar-oportunidades-inmobiliarias",
     title: "Cómo la IA filtra ruido y detecta oportunidades inmobiliarias reales",
     description:
       "Evergreen: el funcionamiento interno de la clasificación por IA, intención de venta y los matices del sector que el modelo ha aprendido.",
   },
   {
-    slug: "monitor-mercado",
+    slug: "monitorizacion-mercado-inmobiliario-tiempo-real",
     title: "Monitorización de mercado inmobiliario en tiempo real",
     description:
-      "Evergreen: fuentes compatibles, frecuencia de chequeo y qué señales vale la pena seguir vs. cuáles ignorar.",
-  },
-  {
-    slug: "alertas-telegram",
-    title: "Configura y optimiza alertas por Telegram para tu flujo de trabajo",
-    description:
-      "Evergreen: mejores prácticas para recibir oportunidades sin saturar tu canal y cómo afinar el filtrado según tu perfil de búsqueda.",
+      "Evergreen: fuentes compatibles, frecuencia de chequeo, KPIs y qué señales vale la pena seguir para actuar antes que la competencia.",
   },
 ];
 
