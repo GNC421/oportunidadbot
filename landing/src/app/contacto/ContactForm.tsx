@@ -9,6 +9,7 @@ import {
   CardContent,
 } from "@/components/ui/card";
 import { Check, Sparkles, ShieldCheck } from "lucide-react";
+import { pushFormSubmit, pushViewItem } from "@/lib/analytics";
 
 interface ContactFormData {
   name: string;
@@ -23,6 +24,8 @@ export default function ContactForm() {
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
+    const motivo = String(formData.get("topic") ?? "").trim() || "no_especificado";
+
     const payload: ContactFormData = {
       name: String(formData.get("name") ?? "").trim(),
       email: String(formData.get("email") ?? "").trim(),
@@ -31,6 +34,12 @@ export default function ContactForm() {
     };
 
     setSubmitted(true);
+
+    // Push al dataLayer para GTM - generate_lead
+    pushFormSubmit({
+      form_id: "contacto-form",
+      motivo: motivo,
+    });
 
     // Simulated submit - replace with actual API call
     await new Promise(resolve => setTimeout(resolve, 1000));
@@ -64,7 +73,7 @@ export default function ContactForm() {
           </div>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} id="contacto-form" className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="name" className="text-sm font-medium text-foreground mb-1.5 block">

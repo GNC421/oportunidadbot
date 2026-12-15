@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { SectionHeading } from "@/components/section-heading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,13 @@ import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { Globe, ShieldCheck, TimerReset, ScanSearch, Check, Sparkles } from "lucide-react";
 
+import { pushViewItem } from "@/lib/analytics";
 import { isRealUrl, siteConfig } from "@/lib/site";
+
+// Push view_item on page view
+useEffect(() => {
+  pushViewItem({ item_name: "Plan Professional", price: 24.9 });
+}, []);
 
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
