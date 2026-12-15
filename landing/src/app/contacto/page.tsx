@@ -191,6 +191,9 @@ export default function ContactPage() {
               <Link href="/software-captacion-inmobiliaria" className="transition hover:text-foreground">Software captación</Link>
               <Link href="/precios" className="transition hover:text-foreground">Precios</Link>
               <Link href="/blog" className="transition hover:text-foreground">Blog</Link>
+              <Link href="/avisolegal" className="transition hover:text-foreground">Aviso legal</Link>
+              <Link href="/privacidad" className="transition hover:text-foreground">Privacidad</Link>
+              <Link href="/terminos" className="transition hover:text-foreground">Términos</Link>
               <Link href="/contacto" className="transition hover:text-foreground font-medium">Contacto</Link>
             </div>
           </div>

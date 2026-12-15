@@ -382,7 +382,10 @@ export default function SoftwareCaptacionPage() {
               <a href="#como-funciona" className="transition hover:text-foreground">Cómo funciona</a>
               <a href="/#beneficios" className="transition hover:text-foreground">Beneficios</a>
               <a href="#precios" className="transition hover:text-foreground">Precios</a>
-              <Link passHref href="/about" className="transition hover:text-foreground">Sobre nosotros</Link>
+              <Link href="/about" className="transition hover:text-foreground">Sobre nosotros</Link>
+              <Link href="/avisolegal" className="transition hover:text-foreground">Aviso legal</Link>
+              <Link href="/privacidad" className="transition hover:text-foreground">Privacidad</Link>
+              <Link href="/terminos" className="transition hover:text-foreground">Términos</Link>
               <a href="#contacto" className="transition hover:text-foreground">Contacto</a>
             </div>
           </div>

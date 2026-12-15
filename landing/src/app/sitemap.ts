@@ -4,21 +4,37 @@ import { siteConfig } from "@/lib/site";
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
 
-  const routes = [
+  const blogSlugs = [
+    "como-encontrar-particulares-que-venden-su-casa",
+    "captacion-inmobiliaria-estrategias-detectar-oportunidades",
+    "automatizacion-fuentes-online-alertas-inteligentes",
+    "ia-filtrar-ruido-detectar-oportunidades-inmobiliarias",
+    "monitorizacion-mercado-inmobiliario-tiempo-real",
+  ];
+
+  const routes: MetadataRoute.Sitemap = [
     "",
     "/about",
     "/software-captacion-inmobiliaria",
     "/precios",
     "/blog",
+    "/contacto",
     "/privacidad",
     "/terminos",
     "/avisolegal",
-  ];
-
-  return routes.map((route) => ({
+  ].map((route) => ({
     url: `${siteConfig.url}${route}`,
     lastModified: now,
     changeFrequency: route === "" ? "daily" : "weekly",
     priority: route === "" ? 1 : 0.8,
   }));
+
+  const blogRoutes = blogSlugs.map((slug) => ({
+    url: `${siteConfig.url}/blog/${slug}`,
+    lastModified: now,
+    changeFrequency: "monthly",
+    priority: 0.7,
+  }));
+
+  return [...routes, ...blogRoutes];
 }

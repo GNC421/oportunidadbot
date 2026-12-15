@@ -168,7 +168,7 @@ export default function ContactForm() {
                 className="mt-0.5 h-4 w-4 rounded border-border focus:ring-2 focus:ring-primary"
               />
             </div>
-            <label htmlFor="consent" className="text-sm text-muted-foreground leading-relaxed">
+            <label htmlFor="consent" className="text-xs text-muted-foreground leading-relaxed">
               He leído la{" "}
               <Link
                 href="/privacidad"
@@ -178,7 +178,7 @@ export default function ContactForm() {
               </Link>
               <span className="mx-1">y</span>
               <span className="underline underline-offset-4 hover:text-foreground">
-                Acepto el tratamiento de mis datos personales
+                Acepto el tratamiento de mis datos personales para responder a tu solicitud
               </span>
               <span className="text-red-400 ml-1">*</span>
             </label>
