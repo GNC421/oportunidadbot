@@ -50,8 +50,8 @@ export default function PreciosPage() {
             <nav className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
               <a href="/#beneficios" className="transition hover:text-foreground">Beneficios</a>
               <a href="/#como-funciona" className="transition hover:text-foreground">Cómo funciona</a>
-              <Link passHref href="/" className="transition hover:text-foreground">Home</Link>
-              <Link passHref href="/about" className="transition hover:text-foreground">Sobre nosotros</Link>
+              <Link href="/" className="transition hover:text-foreground">Home</Link>
+              <Link href="/about" className="transition hover:text-foreground">Sobre nosotros</Link>
             </nav>
           </div>
         </header>
@@ -88,45 +88,45 @@ export default function PreciosPage() {
               <Button asChild size="lg">
                 <a href="#contacto">Quiero acceso anticipado</a>
               </Button>
-              <Button asChild variant="outline" size="lg">
-                <Link passHref href="#precios" className="transition hover:text-foreground">Ver planes</Link>
-              </Button>
+              <Link className="transition hover:text-foreground" href="#precios">
+                <Button variant="outline" size="lg">Ver planes</Button>
+              </Link>
             </motion.div>
 
             <motion.div
               variants={staggerGroup}
-              className="mt-10 grid gap-4 sm:grid-cols-3"
+              className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
             >
               {Object.values(siteConfig.pricingPlans).map((plan) => (
-                <motion.div key={plan.name} variants={fadeUp}>
-                  <Card className="rounded-3xl bg-card-strong/80">
-                    <CardHeader>
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm text-muted-foreground">Plan</p>
-                          <h3 className="mt-2 text-3xl font-semibold">{plan.name}</h3>
+                <motion.div key={plan.name} variants={fadeUp} className="flex h-full">
+                  <Card className="rounded-3xl bg-card-strong/80 flex flex-col w-full overflow-hidden border-border/50">
+                    <CardHeader className="p-5 sm:p-6">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Plan</p>
+                          <h3 className="mt-1 text-2xl font-bold truncate text-foreground">{plan.name}</h3>
                         </div>
                         {plan.featured && (
-                          <Badge>Más equilibrado</Badge>
+                          <Badge variant="accent" className="shrink-0 whitespace-nowrap text-[10px] sm:text-xs">Más equilibrado</Badge>
                         )}
                       </div>
-                      <div className="mt-4 flex items-end gap-2">
-                        <span className="font-display text-6xl font-semibold">{plan.price}</span>
-                        <span className="text-sm text-muted-foreground">/mes</span>
+                      <div className="mt-6 flex items-baseline gap-1 flex-wrap">
+                        <span className="font-display text-4xl sm:text-5xl font-bold text-foreground">{plan.price}</span>
+                        <span className="text-sm text-muted-foreground font-medium">/mes</span>
                       </div>
                     </CardHeader>
-                    <CardContent>
-                      <ul className="space-y-3 text-sm text-muted">
+                    <CardContent className="p-5 sm:p-6 flex-1">
+                      <ul className="space-y-3.5 text-sm">
                         {plan.features.map((feature) => (
-                          <li key={feature} className="flex items-start gap-3">
+                          <li key={feature} className="flex items-start gap-3 text-muted-foreground leading-snug">
                             <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                            <span dangerouslySetInnerHTML={{ __html: feature }} />
+                            <span className="break-words" dangerouslySetInnerHTML={{ __html: feature }} />
                           </li>
                         ))}
                       </ul>
                     </CardContent>
-                    <CardFooter>
-                      <Button asChild variant={plan.featured ? "default" : "outline"} className="w-full">
+                    <CardFooter className="p-5 sm:p-6 pt-0">
+                      <Button asChild variant={plan.featured ? "default" : "outline"} className="w-full rounded-2xl py-6 font-semibold transition-all hover:scale-[1.02]">
                         <a href="#contacto">Quiero acceso anticipado</a>
                       </Button>
                     </CardFooter>
