@@ -10,7 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "automatizacion-fuentes-online-alertas-inteligentes",
     "ia-filtrar-ruido-detectar-oportunidades-inmobiliarias",
     "monitorizacion-mercado-inmobiliario-tiempo-real",
-  ];
+  ] as const;
 
   const routes: MetadataRoute.Sitemap = [
     "",
@@ -25,14 +25,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ].map((route) => ({
     url: `${siteConfig.url}${route}`,
     lastModified: now,
-    changeFrequency: route === "" ? "daily" : "weekly",
+    changeFrequency: route === "" ? "daily" : "weekly" as const,
     priority: route === "" ? 1 : 0.8,
   }));
 
   const blogRoutes = blogSlugs.map((slug) => ({
     url: `${siteConfig.url}/blog/${slug}`,
     lastModified: now,
-    changeFrequency: "monthly",
+    changeFrequency: "monthly" as const,
     priority: 0.7,
   }));
 
