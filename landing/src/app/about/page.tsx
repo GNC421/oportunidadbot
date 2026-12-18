@@ -9,7 +9,7 @@ import { isRealUrl, siteConfig } from "@/lib/site";
 
 const title = "Sobre nosotros";
 const description =
-  "Quién está detrás de OportunidadBot y por qué existe: automatizar con IA una tarea manual y repetitiva para profesionales inmobiliarios.";
+  "Conoce el equipo detrás de OportunidadBot y nuestra visión para transformar la captación inmobiliaria con IA. Acceso anticipado para agencias y captadores.";
 
 export const metadata: Metadata = {
   title,
