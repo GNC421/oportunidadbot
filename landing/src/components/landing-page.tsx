@@ -322,6 +322,9 @@ export function LandingPage() {
               <a href="#como-funciona" className="transition hover:text-foreground">Cómo funciona</a>
               <a href="#beneficios" className="transition hover:text-foreground">Beneficios</a>
               <a href="#precios" className="transition hover:text-foreground">Precios</a>
+              <Link passHref href="/software-captacion-inmobiliaria" className="transition hover:text-foreground">Software captación</Link>
+              <Link passHref href="/precios" className="transition hover:text-foreground">Planes precios</Link>
+              <Link passHref href="/blog" className="transition hover:text-foreground">Blog</Link>
               <Link href="/about" className="transition hover:text-foreground">Sobre nosotros</Link>
               <a href="#contacto" className="transition hover:text-foreground">Acceso anticipado</a>
             </nav>

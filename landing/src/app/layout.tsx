@@ -98,44 +98,6 @@ function getSoftwareApplicationJsonLd() {
   };
 }
 
-const faqsForJsonLd = [
-  {
-    question: "¿Necesito conocimientos técnicos para configurarlo?",
-    answer:
-      "No. El objetivo del producto es que solo tengas que pegar una URL y empezar a recibir alertas relevantes.",
-  },
-  {
-    question: "¿Qué tipo de fuentes puede monitorizar?",
-    answer:
-      "Cualquier fuente compatible con RSSHub o transformable a un feed RSS, incluyendo plataformas como Reddit, Milanuncios o Tablón de Anuncios.",
-  },
-  {
-    question: "¿OportunidadBot notifica todo lo que encuentra?",
-    answer:
-      "No. La propuesta de valor es filtrar ruido y avisarte solo de publicaciones que la IA considere oportunidades inmobiliarias reales.",
-  },
-  {
-    question: "¿Ya está disponible para contratar?",
-    answer:
-      "Todavía no. Esta landing está orientada a captar interesados para acceso anticipado antes del lanzamiento oficial.",
-  },
-];
-
-function getFAQPageJsonLd() {
-  return {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: faqsForJsonLd.map((faq) => ({
-      "@type": "Question",
-      name: faq.question,
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: faq.answer,
-      },
-    })),
-  };
-}
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -149,7 +111,7 @@ export default function RootLayout({
       <head>
         <Script
           async
-          src="https://www.googletagmanager.com/gtm.js?id=GTM-5XB3777S"
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-5JJLLNG8"
           strategy="beforeInteractive"
         />
         <Script
@@ -178,12 +140,7 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(getSoftwareApplicationJsonLd()) }}
         />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(getFAQPageJsonLd()) }}
-        />
       </body>
     </html>
   );
 }
-
